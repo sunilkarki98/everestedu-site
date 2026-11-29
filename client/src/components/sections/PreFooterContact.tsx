@@ -12,7 +12,7 @@ export default function PreFooterContact() {
     <Section padding="md" className="bg-white border-t border-slate-100">
       <Container>
         {/* Header */}
-        <div className="relative flex items-center justify-center mb-6 md:mb-10">
+        <div className="relative flex items-center justify-center mb-10 lg:mb-12">
           <div className="flex items-center justify-center gap-4">
             <div className="h-px bg-accent/60 w-12 md:w-32" />
             <h2 className="text-2xl md:text-3xl font-serif font-bold text-navy-dark tracking-tight">

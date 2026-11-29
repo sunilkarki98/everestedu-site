@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
-import { sheets } from '@/lib/google';
+import { appendCrmLead } from '@/lib/google';
 import { validateContactForm } from '@/lib/validators';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
+
+export const maxDuration = 30;
 
 // 5 contact form submissions per minute per IP
 const contactLimiter = createRateLimiter({ limit: 5, windowMs: 60_000 });
@@ -25,36 +27,43 @@ export async function POST(req: NextRequest) {
       return Response.json({ result: 'error', error: 'Server configuration error.' }, { status: 500 });
     }
 
-    const body = await req.json();
+    let body: { name?: unknown; email?: unknown; phone?: unknown; message?: unknown };
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return Response.json({ result: 'error', error: 'Invalid request body.' }, { status: 400 });
+      }
+      body = parsed;
+    } catch {
+      return Response.json({ result: 'error', error: 'Invalid JSON request body.' }, { status: 400 });
+    }
 
-    const validationError = validateContactForm(body);
+    const validationError = validateContactForm({
+      name: typeof body.name === 'string' ? body.name : undefined,
+      email: typeof body.email === 'string' ? body.email : undefined,
+      phone: typeof body.phone === 'string' ? body.phone : undefined,
+      message: typeof body.message === 'string' ? body.message : undefined,
+    });
     if (validationError) {
       return Response.json({ result: 'error', error: validationError }, { status: 400 });
     }
 
     // Sanitize inputs
     const sanitized = {
-      name: body.name.trim().slice(0, 100),
-      email: body.email.trim().slice(0, 254),
-      phone: body.phone.trim().slice(0, 20),
-      message: body.message.trim().slice(0, 2000),
+      name: String(body.name).trim().slice(0, 100),
+      email: String(body.email).trim().slice(0, 254),
+      phone: String(body.phone).trim().slice(0, 20),
+      message: String(body.message).trim().slice(0, 2000),
     };
 
-    // Append to the separate CRM sheet
-    await sheets.spreadsheets.values.append({
+    // Append to the separate CRM sheet using shared tax/lead sheet formatting
+    await appendCrmLead({
       spreadsheetId: sheetId,
-      range: 'Sheet1!A:F',
-      valueInputOption: 'RAW',
-      requestBody: {
-        values: [[
-          new Date().toISOString(),
-          sanitized.name,
-          sanitized.email,
-          sanitized.phone,
-          sanitized.message,
-          'Contact Page' // Source
-        ]],
-      },
+      name: sanitized.name,
+      email: sanitized.email,
+      phone: sanitized.phone,
+      message: sanitized.message,
+      source: 'Contact Page',
     });
 
     return Response.json({ result: 'success' });

@@ -94,7 +94,7 @@ export default function FeedbackSection({ testimonials }: { testimonials: Testim
     <Section padding="md" className="bg-primary overflow-hidden">
       <Container>
         {/* Heading */}
-        <div className="mb-12 lg:mb-16">
+        <div className="mb-12">
           <SectionHeading
             eyebrow="Student Success Stories"
             title="Hear From Our Successful Students"
@@ -118,7 +118,7 @@ export default function FeedbackSection({ testimonials }: { testimonials: Testim
         </div>
 
       {/* Embla Carousel */}
-      <div className="mt-8 lg:mt-12">
+      <div>
           {/* Viewport — negative mx to allow cards to bleed into the outer padding */}
           <div className="overflow-hidden -mx-2" ref={emblaRef}>
             <div className="flex">

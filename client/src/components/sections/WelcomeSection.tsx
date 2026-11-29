@@ -41,8 +41,8 @@ export default function WelcomeSection() {
           <m.p
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.5, delay: 0.1 }}
             className="text-ui-lead text-muted-foreground leading-relaxed"
           >
             A trusted education and migration consultancy helping students and migrants achieve their academic and career goals in Australia and beyond.
@@ -61,9 +61,10 @@ export default function WelcomeSection() {
                   key={highlight.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: 0.3 + index * 0.1 }}
-                  className="group relative bg-white border border-surface-border rounded-3xl p-6 hover:shadow-xl hover:shadow-accent/10 hover:-translate-y-1 transition-all duration-300 overflow-hidden"
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: 0.1 + index * 0.08 }}
+                  whileHover={{ y: -4 }}
+                  className="group relative bg-white border border-surface-border rounded-3xl p-6 hover:shadow-xl hover:shadow-accent/10 transition-shadow duration-300 overflow-hidden"
                 >
                   {/* Background hover sweep */}
                   <div className="absolute inset-0 bg-gradient-to-br from-accent/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -101,9 +102,9 @@ export default function WelcomeSection() {
                     key={item.label}
                     initial={{ opacity: 0, y: 15 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.4, delay: idx * 0.1 }}
-                    className="bg-white rounded-2xl p-5 flex flex-col items-center text-center shadow-md border border-surface-border hover:border-accent/50 hover:shadow-lg transition-all duration-300"
+                    viewport={{ once: true, margin: "-50px" }}
+                    transition={{ duration: 0.4, delay: idx * 0.08 }}
+                    className="bg-white rounded-2xl p-5 flex flex-col items-center text-center shadow-md border border-surface-border hover:border-accent/50 hover:shadow-lg transition-[box-shadow,border-color] duration-300"
                   >
                     <div className="w-12 h-12 rounded-full flex items-center justify-center bg-accent/15 mb-2 group-hover:bg-accent/25 transition-colors duration-300 shadow-inner">
                       <Icon className="w-6 h-6 text-accent-text drop-shadow-md" strokeWidth={2.5} />
@@ -141,8 +142,8 @@ export default function WelcomeSection() {
                       key={item.name}
                       initial={{ opacity: 0, y: 10 }}
                       whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.1 }}
+                      viewport={{ once: true, margin: "-50px" }}
+                      transition={{ duration: 0.4, delay: i * 0.08 }}
                       className="flex items-center gap-3"
                     >
                       <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 shadow-inner">

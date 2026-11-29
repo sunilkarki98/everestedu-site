@@ -20,6 +20,8 @@ interface RateLimiterOptions {
   limit: number;
   /** Window size in milliseconds. */
   windowMs: number;
+  /** Hard cap on tracked keys to protect container memory under spoofed IP bursts. */
+  maxEntries?: number;
 }
 
 interface RateLimitResult {
@@ -29,16 +31,16 @@ interface RateLimitResult {
   resetMs: number;
 }
 
-export function createRateLimiter({ limit, windowMs }: RateLimiterOptions) {
+export function createRateLimiter({ limit, windowMs, maxEntries = 10_000 }: RateLimiterOptions) {
   const store = new Map<string, RateLimitEntry>();
 
-  // Purge stale entries every 5 minutes to prevent unbounded growth
+  // Purge stale entries periodically to prevent unbounded growth
   const CLEANUP_INTERVAL = 5 * 60 * 1000;
   let lastCleanup = Date.now();
 
-  function cleanup() {
+  function cleanup(force = false) {
     const now = Date.now();
-    if (now - lastCleanup < CLEANUP_INTERVAL) return;
+    if (!force && now - lastCleanup < CLEANUP_INTERVAL) return;
     lastCleanup = now;
 
     for (const [key, entry] of store) {
@@ -68,7 +70,16 @@ export function createRateLimiter({ limit, windowMs }: RateLimiterOptions) {
       };
     }
 
+    if (!store.has(identifier) && store.size >= maxEntries) {
+      cleanup(true);
+      if (store.size >= maxEntries) {
+        const oldestKey = store.keys().next().value;
+        if (oldestKey !== undefined) store.delete(oldestKey);
+      }
+    }
+
     entry.timestamps.push(now);
+    store.delete(identifier);
     store.set(identifier, entry);
 
     return {
@@ -84,14 +95,15 @@ export function createRateLimiter({ limit, windowMs }: RateLimiterOptions) {
 
 /**
  * Extract client IP from a Request in Next.js (Vercel-compatible).
- * Falls back through common headers used by proxies and CDNs.
+ * Prefers Vercel's edge header before falling back to generic proxy headers.
  */
 export function getClientIp(req: Request): string {
   const headers = req.headers;
   return (
+    headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+    headers.get('x-real-ip')?.trim() ||
     headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headers.get('x-real-ip') ||
-    headers.get('cf-connecting-ip') ||
+    headers.get('cf-connecting-ip')?.trim() ||
     'unknown'
   );
 }

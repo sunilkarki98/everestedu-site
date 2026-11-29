@@ -79,9 +79,7 @@ export default function ContactPage() {
         />
         
         {/* We reuse the comprehensive Contact Us form from the homepage */}
-        <div className="pt-10">
-          <GlobalContactSection />
-        </div>
+        <GlobalContactSection />
       </main>
     </>
   );

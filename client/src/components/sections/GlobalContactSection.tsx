@@ -27,7 +27,7 @@ export default function GlobalContactSection() {
 
       <Container className="relative z-10">
         {/* Section Heading */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <SectionHeading
             eyebrow="Global Network"
             title="Get in Touch & Visit Our Offices"

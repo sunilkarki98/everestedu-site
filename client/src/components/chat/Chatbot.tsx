@@ -11,6 +11,21 @@ type ChatMessage = {
   content: string;
 };
 
+const SUMMARY_SYNCED_SIG_KEY = "eevs_chatbot_synced_signature";
+
+function getConversationSignature(conversation: ChatMessage[]): string {
+  const lastMsg = conversation[conversation.length - 1];
+  return `${conversation.length}:${lastMsg?.id ?? ""}:${lastMsg?.content.length ?? 0}`;
+}
+
+function buildCompactSummaryPayload(token: string, conversation: ChatMessage[]): string {
+  const compactMessages = conversation.slice(-16).map((m) => ({
+    role: m.role,
+    content: m.content.trim().slice(0, 1200),
+  }));
+  return JSON.stringify({ leadToken: token, messages: compactMessages });
+}
+
 function createWelcomeMessage(name?: string | null): ChatMessage {
   const firstName = name?.trim().split(/\s+/)[0] || "there";
   return {
@@ -74,15 +89,120 @@ export function Chatbot() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isShifted, setIsShifted] = useState(false);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const leadTokenRef = useRef<string | null>(null);
+  const latestMessagesRef = useRef<ChatMessage[]>([]);
+  const confirmedSyncedSignatureRef = useRef<string>("");
+  const inFlightSignatureRef = useRef<string>("");
+  const summaryTimerRef = useRef<number | null>(null);
+
+  const syncSummary = async (
+    conversation: ChatMessage[],
+    options: { unload?: boolean } = {}
+  ) => {
+    const token = leadTokenRef.current;
+    if (!token || !conversation.some((m) => m.role === "user")) return;
+
+    const signature = getConversationSignature(conversation);
+    if (
+      signature === confirmedSyncedSignatureRef.current ||
+      signature === inFlightSignatureRef.current
+    ) {
+      return;
+    }
+
+    const payload = buildCompactSummaryPayload(token, conversation);
+    inFlightSignatureRef.current = signature;
+
+    try {
+      const res = await fetch(`/api/chatbot-summary`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        // Keep payload <= ~20KB (well under 64KB limit) so requests survive tab close/navigation
+        keepalive: true,
+      });
+
+      if (res.status === 401) {
+        leadTokenRef.current = null;
+        confirmedSyncedSignatureRef.current = "";
+        localStorage.removeItem("eevs_chatbot_lead_token");
+        localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
+      } else if (res.ok) {
+        confirmedSyncedSignatureRef.current = signature;
+        try {
+          localStorage.setItem(SUMMARY_SYNCED_SIG_KEY, signature);
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+    } catch {
+      if (options.unload && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        try {
+          navigator.sendBeacon(
+            `/api/chatbot-summary`,
+            new Blob([payload], { type: "application/json" })
+          );
+        } catch {
+          // Non-fatal
+        }
+      }
+    } finally {
+      if (inFlightSignatureRef.current === signature) {
+        inFlightSignatureRef.current = "";
+      }
+    }
+  };
+
+  const scheduleSummarySync = (conversation: ChatMessage[], delayMs = 1500) => {
+    if (!leadTokenRef.current || !conversation.some((m) => m.role === "user")) return;
+    if (summaryTimerRef.current !== null) {
+      window.clearTimeout(summaryTimerRef.current);
+    }
+    summaryTimerRef.current = window.setTimeout(() => {
+      summaryTimerRef.current = null;
+      void syncSummary(conversation);
+    }, delayMs);
+  };
+
+  const flushPendingSummary = (unload = false) => {
+    if (summaryTimerRef.current !== null) {
+      window.clearTimeout(summaryTimerRef.current);
+      summaryTimerRef.current = null;
+    }
+    void syncSummary(latestMessagesRef.current, { unload });
+  };
+
+  const flushRef = useRef(flushPendingSummary);
+  flushRef.current = flushPendingSummary;
 
   useEffect(() => {
     const handleQuickActionsToggle = (e: Event) => {
       setIsShifted((e as CustomEvent).detail);
     };
+    const handlePageHide = () => {
+      flushRef.current(true);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushRef.current(true);
+      }
+    };
+
     window.addEventListener("quick-actions-toggled", handleQuickActionsToggle);
-    return () => window.removeEventListener("quick-actions-toggled", handleQuickActionsToggle);
+    window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("quick-actions-toggled", handleQuickActionsToggle);
+      window.removeEventListener("pagehide", handlePageHide);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (summaryTimerRef.current !== null) {
+        window.clearTimeout(summaryTimerRef.current);
+      }
+      chatAbortRef.current?.abort();
+    };
   }, []);
 
   // Load persisted state on mount (to avoid hydration mismatch)
@@ -91,6 +211,14 @@ export function Chatbot() {
     const captured = localStorage.getItem("eevs_chatbot_lead_captured") === "true";
     if (captured) {
       setIsLeadCaptured(true);
+    }
+    const savedLeadToken = localStorage.getItem("eevs_chatbot_lead_token");
+    if (savedLeadToken) {
+      leadTokenRef.current = savedLeadToken;
+    }
+    const savedSyncedSig = localStorage.getItem(SUMMARY_SYNCED_SIG_KEY);
+    if (savedSyncedSig) {
+      confirmedSyncedSignatureRef.current = savedSyncedSig;
     }
 
     try {
@@ -107,6 +235,7 @@ export function Chatbot() {
               m.content.trim().length > 0
           );
           if (validMessages.length > 0) {
+            latestMessagesRef.current = validMessages;
             setMessages(validMessages);
             return;
           }
@@ -114,7 +243,9 @@ export function Chatbot() {
       }
 
       if (captured) {
-        setMessages([createWelcomeMessage(savedName)]);
+        const welcome = [createWelcomeMessage(savedName)];
+        latestMessagesRef.current = welcome;
+        setMessages(welcome);
       }
     } catch {
       console.error("Failed to load chat history");
@@ -125,33 +256,36 @@ export function Chatbot() {
     setInput(e.target.value);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedInput = input.trim();
-    if (!trimmedInput || isLoading) return;
+  const sendConversation = async (conversation: ChatMessage[]) => {
+    if (isLoading || conversation.length === 0) return;
 
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      role: "user",
-      content: trimmedInput,
-    };
-    const newMessages = [...messages, userMessage];
+    chatAbortRef.current?.abort();
+    const controller = new AbortController();
+    chatAbortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
+
     shouldAutoScrollRef.current = true;
-    setMessages(newMessages);
-    setInput("");
     setIsLoading(true);
-    setError(false);
+    setErrorMessage(null);
 
     const assistantId = (Date.now() + 1).toString();
     let assistantAdded = false;
     let assistantContent = "";
+    let latestConversation: ChatMessage[] = conversation;
+    latestMessagesRef.current = conversation;
 
     try {
       const res = await fetch(`/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages }),
+        body: JSON.stringify({ messages: conversation }),
+        signal: controller.signal,
       });
+
+      if (res.status === 429) {
+        setErrorMessage("Too many messages right now. Please wait a few seconds and retry.");
+        return;
+      }
 
       if (!res.ok) throw new Error(`Chat API returned ${res.status}`);
 
@@ -167,6 +301,8 @@ export function Chatbot() {
           role: "assistant",
           content: assistantContent,
         };
+        latestConversation = [...conversation, updatedAssistant];
+        latestMessagesRef.current = latestConversation;
         if (!assistantAdded) {
           assistantAdded = true;
           setMessages((prev) => [...prev, updatedAssistant]);
@@ -183,24 +319,55 @@ export function Chatbot() {
       appendChunk(decoder.decode());
 
       if (!assistantContent.trim()) {
+        latestConversation = conversation;
+        latestMessagesRef.current = conversation;
         if (assistantAdded) {
           setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         }
-        setError(true);
+        setErrorMessage("Unable to connect. Please try again.");
       }
     } catch (err) {
-      console.error("Chat error:", err);
       if (assistantAdded && !assistantContent.trim()) {
+        latestConversation = conversation;
+        latestMessagesRef.current = conversation;
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
       }
-      setError(true);
+      if (controller.signal.aborted && !assistantContent.trim()) {
+        setErrorMessage("Request timed out. Please retry.");
+      } else {
+        console.error("Chat error:", err);
+        setErrorMessage("Unable to connect. Please try again.");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      if (chatAbortRef.current === controller) {
+        chatAbortRef.current = null;
+      }
       setIsLoading(false);
+      scheduleSummarySync(latestConversation);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedInput = input.trim();
+    if (!trimmedInput || isLoading) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      role: "user",
+      content: trimmedInput,
+    };
+    const newMessages = [...messages, userMessage];
+    latestMessagesRef.current = newMessages;
+    setMessages(newMessages);
+    setInput("");
+    await sendConversation(newMessages);
   };
 
   // Persist messages whenever they change
   useEffect(() => {
+    latestMessagesRef.current = messages;
     if (isMounted && messages.length > 0) {
       localStorage.setItem("eevs_chatbot_messages", JSON.stringify(messages));
     }
@@ -249,6 +416,15 @@ export function Chatbot() {
 
       if (!res.ok) {
         console.error("Failed to capture lead");
+      } else {
+        const data = await res.json().catch(() => null);
+        if (typeof data?.leadToken === "string" && data.leadToken) {
+          leadTokenRef.current = data.leadToken;
+          localStorage.setItem("eevs_chatbot_lead_token", data.leadToken);
+          confirmedSyncedSignatureRef.current = "";
+          inFlightSignatureRef.current = "";
+          localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
+        }
       }
     } catch (error) {
       console.error("Error submitting lead:", error);
@@ -259,8 +435,10 @@ export function Chatbot() {
       localStorage.setItem("eevs_chatbot_lead_captured", "true");
       const firstName = cleanName.split(/\s+/)[0] || "there";
       localStorage.setItem("eevs_chatbot_visitor_name", firstName);
-      setMessages([createWelcomeMessage(cleanName)]);
-      setError(false);
+      const welcome = [createWelcomeMessage(cleanName)];
+      latestMessagesRef.current = welcome;
+      setMessages(welcome);
+      setErrorMessage(null);
       setIsSubmittingLead(false);
     }
   };
@@ -295,7 +473,10 @@ export function Chatbot() {
                 <p className="text-xs text-white/80">We typically reply instantly</p>
               </div>
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setIsOpen(false);
+                  flushPendingSummary();
+                }}
                 className="p-1 hover:bg-white/20 rounded-full transition-colors"
                 aria-label="Close Chat"
               >
@@ -324,6 +505,7 @@ export function Chatbot() {
                       <input
                         type="text"
                         required
+                        maxLength={100}
                         placeholder="Your Name"
                         className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
                         value={leadForm.name}
@@ -335,6 +517,7 @@ export function Chatbot() {
                       <input
                         type="email"
                         required
+                        maxLength={254}
                         placeholder="Email Address"
                         className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
                         value={leadForm.email}
@@ -345,6 +528,7 @@ export function Chatbot() {
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
                       <input
                         type="tel"
+                        maxLength={20}
                         placeholder="Phone Number (Optional)"
                         className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
                         value={leadForm.phone}
@@ -408,11 +592,20 @@ export function Chatbot() {
                       </div>
                     )}
 
-                    {error && (
+                    {errorMessage && (
                       <div className="flex justify-center mt-2">
-                        <div className="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 border border-red-100">
-                          <AlertCircle className="w-4 h-4" />
-                          Unable to connect. Please try again.
+                        <div className="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-lg flex items-center gap-2 border border-red-100">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{errorMessage}</span>
+                          {messages[messages.length - 1]?.role === "user" && !isLoading && (
+                            <button
+                              type="button"
+                              onClick={() => void sendConversation(messages)}
+                              className="underline font-semibold hover:text-red-800 shrink-0"
+                            >
+                              Retry
+                            </button>
+                          )}
                         </div>
                       </div>
                     )}
@@ -427,6 +620,7 @@ export function Chatbot() {
                       <input
                         value={input}
                         onChange={handleInputChange}
+                        maxLength={1200}
                         placeholder="Type a message..."
                         className="flex-1 bg-transparent border-none focus:outline-none text-sm px-2 text-gray-900"
                         disabled={isLoading}
@@ -467,6 +661,7 @@ export function Chatbot() {
       {/* Floating Button */}
       <motion.button
         onClick={() => {
+          if (isOpen) flushPendingSummary();
           setIsOpen(!isOpen);
           if (!hasInteracted) setHasInteracted(true);
         }}

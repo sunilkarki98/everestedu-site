@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowRight, Calendar, Tag, Clock, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Container } from "@/components/layout/Container";
+import { Section } from "@/components/layout/Section";
 import CallToAction from "@/components/sections/CallToAction";
 import { Badge } from "@/components/ui/Badge";
 import { BlogPost } from "@/data/blog";
@@ -43,7 +44,7 @@ export default function BlogPageClient({ posts }: BlogPageClientProps) {
         breadcrumbs={[{ label: "Blog" }]}
       />
 
-      <section className="py-12 md:py-20">
+      <Section padding="md">
         <Container>
           {/* Featured Article */}
           {activeCategory === "All" && (
@@ -185,7 +186,7 @@ export default function BlogPageClient({ posts }: BlogPageClientProps) {
             </div>
           )}
         </Container>
-      </section>
+      </Section>
 
       <CallToAction />
     </main>

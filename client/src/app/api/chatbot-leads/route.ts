@@ -1,7 +1,10 @@
 import { NextRequest } from 'next/server';
-import { sheets } from '@/lib/google';
+import { appendCrmLead, parseSheetRowFromRange } from '@/lib/google';
+import { signLeadToken } from '@/lib/chatbot-summary';
 import { validateLeadForm } from '@/lib/validators';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
+
+export const maxDuration = 30;
 
 // 10 lead submissions per minute per IP
 const leadLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
@@ -40,23 +43,21 @@ export async function POST(req: NextRequest) {
     const cleanEmail = String(body.email).trim().slice(0, 254);
     const cleanPhone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 20) : '';
 
-    await sheets.spreadsheets.values.append({
+    const { updatedRange } = await appendCrmLead({
       spreadsheetId: sheetId,
-      range: 'Sheet1!A:F',
-      valueInputOption: 'RAW',
-      requestBody: {
-        values: [[
-          new Date().toISOString(),
-          cleanName,
-          cleanEmail,
-          cleanPhone,
-          '', // No message for Chatbot leads
-          'Chatbot' // Source
-        ]],
-      },
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      message: 'Started AI chat (no messages sent yet)',
+      source: 'Chatbot',
     });
 
-    return Response.json({ success: true });
+    const rowRef = parseSheetRowFromRange(updatedRange);
+    const leadToken = rowRef
+      ? signLeadToken({ ...rowRef, email: cleanEmail })
+      : null;
+
+    return Response.json({ success: true, leadToken });
   } catch (error) {
     console.error('Sheet append error:', error);
     return Response.json({ error: 'Failed to save lead' }, { status: 500 });

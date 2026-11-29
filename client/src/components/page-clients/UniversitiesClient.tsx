@@ -5,6 +5,7 @@ import Image from "next/image";
 import { m } from "framer-motion";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Container } from "@/components/layout/Container";
+import { Section } from "@/components/layout/Section";
 import CallToAction from "@/components/sections/CallToAction";
 import { MapPin, Trophy, Banknote, Calendar, BookOpen, ExternalLink, ArrowRight } from "lucide-react";
 import { universities } from "@/data/universities";
@@ -47,7 +48,7 @@ export function UniversitiesClient() {
         breadcrumbs={[{ label: "Universities" }]}
       />
 
-      <section className="py-24 bg-slate-50 relative overflow-hidden">
+      <Section padding="md" className="bg-slate-50 relative overflow-hidden">
         {/* Decorative background elements */}
         <div className="absolute top-0 right-0 w-1/3 h-1/2 bg-accent/5 rounded-bl-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-1/3 h-1/2 bg-secondary/5 rounded-tr-full blur-3xl pointer-events-none" />
@@ -226,7 +227,7 @@ export function UniversitiesClient() {
           </m.div>
 
         </Container>
-      </section>
+      </Section>
 
       <CallToAction />
     </main>

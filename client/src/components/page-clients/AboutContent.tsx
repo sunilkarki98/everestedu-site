@@ -5,6 +5,7 @@ import Image from "next/image";
 import { m } from "framer-motion";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Container } from "@/components/layout/Container";
+import { Section } from "@/components/layout/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import EmployeeSection from "@/components/sections/EmployeeSection";
 import CallToAction from "@/components/sections/CallToAction";
@@ -22,7 +23,7 @@ export default function AboutContent() {
       />
       
       {/* Introduction Section */}
-      <section className="py-24 bg-background relative overflow-hidden">
+      <Section padding="md" className="bg-background relative overflow-hidden">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <m.div
@@ -98,10 +99,10 @@ export default function AboutContent() {
             </m.div>
           </div>
         </Container>
-      </section>
+      </Section>
 
       {/* Editorial Mission, Vision, Goal */}
-      <section className="py-24 bg-slate-50 border-y border-slate-200 relative overflow-hidden">
+      <Section padding="md" className="bg-slate-50 border-y border-slate-200 relative overflow-hidden">
         {/* Decorative Background Element */}
         <div className="absolute -right-60 top-20 w-96 h-96 bg-accent/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-60 bottom-20 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
@@ -221,15 +222,13 @@ export default function AboutContent() {
 
           </div>
         </Container>
-      </section>
+      </Section>
 
       {/* Leadership Section */}
-      <div className="py-12 bg-background">
-         <EmployeeSection />
-      </div>
+      <EmployeeSection />
 
       {/* Partner With Us CTA */}
-      <section className="py-16 bg-primary text-white relative overflow-hidden">
+      <Section padding="md" className="bg-primary text-white relative overflow-hidden">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-accent/20 rounded-full blur-[100px] pointer-events-none" />
         
         <Container className="relative z-10 max-w-5xl">
@@ -269,7 +268,7 @@ export default function AboutContent() {
             </div>
           </div>
         </Container>
-      </section>
+      </Section>
 
 
 

@@ -7,7 +7,7 @@ import { Phone } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { fadeUpCard } from "@/lib/animations";
+
 import { siteConfig } from "@/config/site";
 import { teamMembers as team } from "@/data/home";
 import { Section } from "@/components/layout/Section";
@@ -31,8 +31,8 @@ const EmployeeCard: React.FC<EmployeeCardProps> = ({
 }) => {
   return (
     <m.div
-      className="group flex flex-col h-full bg-white rounded-2xl overflow-hidden border border-border/40 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_12px_40px_rgba(0,0,0,0.08)] hover:border-accent/30 w-full"
-      variants={fadeUpCard}
+      className="group flex flex-col h-full bg-white rounded-2xl overflow-hidden border border-border/40 transition-[box-shadow,border-color] duration-500 hover:shadow-[0_12px_40px_rgba(0,0,0,0.08)] hover:border-accent/30 w-full"
+      whileHover={{ y: -6 }}
     >
       {/* Image Container */}
       <div className="relative w-full h-[240px] sm:h-[280px] lg:h-[300px] overflow-hidden bg-surface">
@@ -110,7 +110,7 @@ const EmployeeCard: React.FC<EmployeeCardProps> = ({
 export default function EmployeeSection() {
   const autoplayRef = React.useRef(Autoplay({ delay: 5000, stopOnMouseEnter: true, stopOnInteraction: false }));
   const [emblaRef, emblaApi] = useEmblaCarousel(
-    { loop: true, align: "start", slidesToScroll: 1 },
+    { loop: true, align: "start", slidesToScroll: 1, containScroll: "trimSnaps" },
     [autoplayRef.current]
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -152,7 +152,7 @@ export default function EmployeeSection() {
 
       {/* Embla Carousel */}
       <div className="max-w-[var(--container-max-w)] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="overflow-hidden -mx-4 px-4 pb-8" ref={emblaRef}>
+        <div className="overflow-hidden pb-4" ref={emblaRef}>
           <div className="flex">
             {team.map((member, index) => (
               <div 
@@ -160,10 +160,10 @@ export default function EmployeeSection() {
                 className="flex-[0_0_100%] min-w-0 sm:flex-[0_0_360px] lg:flex-[0_0_400px] px-3 lg:px-4"
               >
                 <m.div
-                  initial={{ opacity: 0, y: 30 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.08 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: index * 0.06 }}
                   className="h-full pb-2"
                 >
                   <EmployeeCard {...member} priority={index < 2} />
@@ -175,7 +175,7 @@ export default function EmployeeSection() {
 
         {/* Dot Indicators */}
         {scrollSnaps.length > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-2">
+          <div className="flex items-center justify-center gap-2 mt-6">
             {scrollSnaps.map((_, index) => (
               <button
                 key={index}

@@ -35,7 +35,7 @@ export default function StudyPathwaysSection() {
   };
 
   return (
-    <Section padding="md" className="relative bg-slate-50 border-b border-border/40">
+    <Section padding="md" className="relative bg-slate-50 border-y border-border/40">
       {/* Background decorative elements - Safely clipped to prevent horizontal scroll */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/3" />
@@ -43,7 +43,7 @@ export default function StudyPathwaysSection() {
 
       <Container>
         {/* TOP SPLIT SECTION: Text + Courses Grid */}
-        <div className="flex flex-col xl:flex-row gap-12 lg:gap-16 mb-16 lg:mb-24 items-center">
+        <div className="flex flex-col xl:flex-row gap-12 lg:gap-16 mb-12 lg:mb-16 items-center">
           
           {/* Left Content (Text) */}
           <div className="xl:w-5/12 relative z-10 flex flex-col justify-center xl:pr-8">

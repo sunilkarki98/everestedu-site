@@ -56,7 +56,7 @@ export default function FeaturedSection() {
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-stretch">
 
           {/* Left Column */}
-          <div className="w-full lg:w-[50%] flex flex-col justify-center items-start relative z-10 py-4 lg:py-8 lg:pr-6">
+          <div className="w-full lg:w-[50%] flex flex-col justify-center items-start relative z-10 lg:pr-6">
             {/* Header Content */}
               <SectionHeading
                 eyebrow="Popular Destinations"

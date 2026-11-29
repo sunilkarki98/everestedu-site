@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { Section } from "@/components/layout/Section";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { homeFaqs, aboutFaqs, contactFaqs, coursesFaqs, taxReturnFaqs } from "@/data/faqs";
 
@@ -17,8 +18,8 @@ export function GlobalFaqRenderer() {
   if (!faqs) return null;
 
   return (
-    <div className="bg-slate-50 section-py-md section-py-md-lg px-4 border-t border-slate-200">
+    <Section padding="md" className="bg-slate-50 px-4 border-t border-slate-200">
       <FaqSection faqs={faqs} />
-    </div>
+    </Section>
   );
 }

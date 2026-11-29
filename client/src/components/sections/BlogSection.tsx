@@ -17,7 +17,7 @@ export default function BlogSection() {
       <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
       <Container>
-        <div className="mb-16 lg:mb-20">
+        <div className="mb-12">
           <SectionHeading
             eyebrow="Latest Insights"
             title={

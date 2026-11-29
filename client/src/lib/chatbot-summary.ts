@@ -1,0 +1,354 @@
+import crypto from 'node:crypto';
+import { generateText } from 'ai';
+import { resolveAICandidates } from '@/lib/ai-provider';
+import {
+  classifyProviderError,
+  sharedAICircuitBreaker,
+  type SanitizedChatMessage,
+} from '@/lib/resilience';
+
+const LEAD_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_SUMMARY_LINES = 3;
+const MAX_SUMMARY_CHARS = 420;
+
+interface LeadTokenPayload {
+  s: string;
+  r: number;
+  e: string;
+  exp: number;
+}
+
+function getLeadSigningSecret(): string | null {
+  const explicit = process.env.CHATBOT_LEAD_SECRET?.trim();
+  if (explicit) return explicit;
+
+  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.trim();
+  const sheetId = process.env.GOOGLE_CRM_SHEET_ID?.trim();
+  if (!privateKey || !sheetId) return null;
+
+  return crypto
+    .createHash('sha256')
+    .update(`${privateKey}|${sheetId}|eevs-chatbot-lead`)
+    .digest('hex');
+}
+
+function signPayload(payloadB64: string, secret: string): string {
+  return crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
+}
+
+/** Deterministic short hash of a normalized lead email for row-scoped token verification. */
+export function hashLeadEmail(email: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(email.trim().toLowerCase())
+    .digest('hex')
+    .slice(0, 16);
+}
+
+/** Create an HMAC-signed token authorizing summary updates only for the newly created CRM row. */
+export function signLeadToken(input: {
+  sheetName: string;
+  rowNumber: number;
+  email: string;
+}): string | null {
+  const secret = getLeadSigningSecret();
+  if (!secret || !input.sheetName || input.rowNumber < 2) return null;
+
+  const emailHash = hashLeadEmail(input.email);
+
+  const payload: LeadTokenPayload = {
+    s: input.sheetName,
+    r: input.rowNumber,
+    e: emailHash,
+    exp: Date.now() + LEAD_TOKEN_TTL_MS,
+  };
+
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sigB64 = signPayload(payloadB64, secret);
+  return `${payloadB64}.${sigB64}`;
+}
+
+/** Verify an HMAC-signed chatbot lead token and extract its row reference and email hash. */
+export function verifyLeadToken(
+  token: unknown
+): { sheetName: string; rowNumber: number; emailHash: string } | null {
+  if (typeof token !== 'string') return null;
+  const secret = getLeadSigningSecret();
+  if (!secret) return null;
+
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0 || dotIdx === token.length - 1) return null;
+
+  const payloadB64 = token.slice(0, dotIdx);
+  const sigB64 = token.slice(dotIdx + 1);
+  if (sigB64.includes('.')) return null;
+
+  const expectedSig = signPayload(payloadB64, secret);
+  const actualBuf = Buffer.from(sigB64);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (
+    actualBuf.length !== expectedBuf.length ||
+    !crypto.timingSafeEqual(actualBuf, expectedBuf)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf8')
+    ) as Partial<LeadTokenPayload>;
+
+    if (
+      typeof parsed.s !== 'string' ||
+      !parsed.s ||
+      parsed.s.length > 100 ||
+      typeof parsed.r !== 'number' ||
+      !Number.isInteger(parsed.r) ||
+      parsed.r < 2 ||
+      typeof parsed.e !== 'string' ||
+      !/^[a-f0-9]{16}$/.test(parsed.e) ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Date.now()
+    ) {
+      return null;
+    }
+
+    return { sheetName: parsed.s, rowNumber: parsed.r, emailHash: parsed.e };
+  } catch {
+    return null;
+  }
+}
+
+function truncateLine(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/** Clean AI summary text into 2-3 crisp plain-text lines suitable for a Google Sheet cell. */
+export function normalizeSummaryText(raw: string): string {
+  const lines = raw
+    .split(/\r?\n+/)
+    .map((line) =>
+      line
+        .replace(/^#{1,6}\s+/, '')
+        .replace(/^\s*(?:[-*•]+|\d+[.)])\s+/, '')
+        .replace(/\*\*/g, '')
+        .replace(/`/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean);
+
+  // If the model returned a single paragraph with multiple sentences, split cleanly into 2-3 lines
+  const normalizedLines =
+    lines.length === 1 && lines[0].length > 110
+      ? lines[0]
+          .split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : lines;
+
+  const bounded = normalizedLines.slice(0, MAX_SUMMARY_LINES).join('\n');
+  if (bounded.length <= MAX_SUMMARY_CHARS) return bounded;
+  return `${bounded.slice(0, MAX_SUMMARY_CHARS - 1).trimEnd()}…`;
+}
+
+/** Build a deterministic 2-3 line CRM summary from user questions when AI is unavailable. */
+export function buildFallbackSummary(messages: SanitizedChatMessage[]): string {
+  const userMsgs = messages.filter((m) => m.role === 'user').map((m) => m.content);
+  if (userMsgs.length === 0) return '';
+
+  const lines: string[] = [`Visitor asked: ${truncateLine(userMsgs[0], 130)}`];
+  if (userMsgs.length === 2) {
+    lines.push(`Follow-up: ${truncateLine(userMsgs[1], 130)}`);
+  } else if (userMsgs.length > 2) {
+    lines.push(
+      `Additional questions (${userMsgs.length - 1}): ${truncateLine(
+        userMsgs.slice(1).join(' | '),
+        150
+      )}`
+    );
+  }
+
+  return lines.slice(0, MAX_SUMMARY_LINES).join('\n');
+}
+
+function buildSummaryTranscript(messages: SanitizedChatMessage[]): string {
+  const firstUserIdx = messages.findIndex((m) => m.role === 'user');
+  const relevant = firstUserIdx >= 0 ? messages.slice(firstUserIdx) : messages;
+
+  const lines: string[] = [];
+  let charCount = 0;
+  for (const msg of relevant) {
+    const label = msg.role === 'user' ? 'Visitor' : 'Assistant';
+    const entry = `${label}: ${msg.content.replace(/\s+/g, ' ').trim().slice(0, 400)}`;
+    if (charCount + entry.length > 3200 && lines.length > 0) break;
+    lines.push(entry);
+    charCount += entry.length;
+  }
+  return lines.join('\n');
+}
+
+const SUMMARY_INSTRUCTIONS = `Summarize this Everest Education & Visa Services website chat for CRM staff so they understand what the visitor is asking about.
+
+STRICT OUTPUT RULES:
+- Write 2 to 3 concise plain-text lines separated by newlines (maximum 320 characters total).
+- Include the visitor's specific goal, visa/course/destination or tax topic, key details/concerns mentioned, and any guidance or next step given.
+- Plain sentences only: NO bullet characters (-, *, •), NO numbering, NO markdown formatting, NO meta labels like "Summary:".
+- Base every detail strictly on the conversation transcript; do not invent facts.`;
+
+const AI_SUMMARY_BUDGET_MS = 16_000;
+
+/**
+ * Resolve AI candidates for conversation summarization.
+ * Isolates AI_SUMMARY_* env overrides so chat's AI_BASE_URL/AI_API_KEY never bleed into summary
+ * models, and appends deduplicated chat candidates as a safety net when AI_SUMMARY_FALLBACK_MODEL is unset.
+ */
+function resolveSummaryCandidates() {
+  const summaryModel = process.env.AI_SUMMARY_MODEL?.trim();
+  const summaryFallback = process.env.AI_SUMMARY_FALLBACK_MODEL?.trim();
+  if (!summaryModel && !summaryFallback) {
+    return resolveAICandidates();
+  }
+
+  const chatResult = resolveAICandidates();
+  if (!summaryModel) {
+    // Summary fallbacks only — preserve chat primary, swap fallback list cleanly
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      AI_FALLBACK_MODEL: summaryFallback,
+      AI_FALLBACK_BASE_URL: process.env.AI_SUMMARY_FALLBACK_BASE_URL?.trim() || undefined,
+      AI_FALLBACK_API_KEY: process.env.AI_SUMMARY_FALLBACK_API_KEY?.trim() || undefined,
+    };
+    return resolveAICandidates(env);
+  }
+
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    AI_MODEL: summaryModel,
+    AI_BASE_URL: process.env.AI_SUMMARY_BASE_URL?.trim() || undefined,
+    AI_API_KEY: process.env.AI_SUMMARY_API_KEY?.trim() || undefined,
+    AI_FALLBACK_MODEL: summaryFallback || undefined,
+    AI_FALLBACK_BASE_URL: process.env.AI_SUMMARY_FALLBACK_BASE_URL?.trim() || undefined,
+    AI_FALLBACK_API_KEY: process.env.AI_SUMMARY_FALLBACK_API_KEY?.trim() || undefined,
+  };
+  const summaryResult = resolveAICandidates(env);
+
+  if (summaryFallback) {
+    return summaryResult;
+  }
+
+  // No explicit summary fallback configured: keep default chat chain after AI_SUMMARY_MODEL
+  const seen = new Set(
+    summaryResult.candidates.map((c) => `${c.provider}:${c.baseURL ?? ''}:${c.modelId}`)
+  );
+  const merged = [...summaryResult.candidates];
+  for (const c of chatResult.candidates) {
+    const key = `${c.provider}:${c.baseURL ?? ''}:${c.modelId}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(c);
+    }
+  }
+  return {
+    candidates: merged,
+    skippedReasons: [...summaryResult.skippedReasons, ...chatResult.skippedReasons],
+  };
+}
+
+/**
+ * Summarize a chatbot conversation into 2-3 concise lines using the configured AI failover chain,
+ * falling back gracefully to a deterministic digest of the visitor's questions if AI is unavailable.
+ *
+ * Uses AI_SUMMARY_MODEL / AI_SUMMARY_FALLBACK_MODEL when set; otherwise inherits the chatbot's
+ * AI_MODEL / AI_FALLBACK_MODEL chain (recommended — gemini-flash-lite-latest is optimal for both).
+ */
+export async function summarizeConversation(
+  messages: SanitizedChatMessage[],
+  parentSignal?: AbortSignal
+): Promise<string> {
+  const firstUserIdx = messages.findIndex((m) => m.role === 'user');
+  const relevant = firstUserIdx >= 0 ? messages.slice(firstUserIdx) : [];
+  if (relevant.length === 0) return '';
+
+  const fallback = buildFallbackSummary(relevant);
+  const transcript = buildSummaryTranscript(relevant);
+
+  const { candidates } = resolveSummaryCandidates();
+  if (candidates.length === 0) return fallback;
+
+  const now = Date.now();
+  const healthy = candidates.filter((c) => {
+    const candidateKey = `${c.provider}:${c.baseURL ?? ''}:${c.modelId}`;
+    const providerAuthKey = `${c.provider}:${c.baseURL ?? ''}`;
+    return !sharedAICircuitBreaker.isCooledDown(candidateKey, providerAuthKey, now);
+  });
+  const candidatesToTry = healthy.length === 0 ? candidates : healthy;
+  const usedFailOpen = healthy.length === 0;
+  const failedAuthProviders = new Set<string>();
+  const perCandidateTimeoutMs = candidatesToTry.length > 1 ? 5_500 : 8_000;
+  const deadlineAt = Date.now() + AI_SUMMARY_BUDGET_MS;
+
+  for (const candidate of candidatesToTry) {
+    if (parentSignal?.aborted) break;
+
+    const remainingBudgetMs = deadlineAt - Date.now();
+    if (remainingBudgetMs < 1_000) break;
+
+    const candidateKey = `${candidate.provider}:${candidate.baseURL ?? ''}:${candidate.modelId}`;
+    const providerAuthKey = `${candidate.provider}:${candidate.baseURL ?? ''}`;
+    if (failedAuthProviders.has(providerAuthKey)) continue;
+    if (!usedFailOpen && sharedAICircuitBreaker.isCooledDown(candidateKey, providerAuthKey)) {
+      continue;
+    }
+
+    const controller = new AbortController();
+    const onParentAbort = () => controller.abort();
+    parentSignal?.addEventListener('abort', onParentAbort, { once: true });
+    const timeoutId = setTimeout(
+      () => controller.abort(new Error('Summary timeout')),
+      Math.min(perCandidateTimeoutMs, remainingBudgetMs)
+    );
+
+    try {
+      const result = await generateText({
+        model: candidate.model,
+        instructions: SUMMARY_INSTRUCTIONS,
+        prompt: transcript,
+        maxOutputTokens: 160,
+        temperature: 0.1,
+        maxRetries: 0,
+        abortSignal: controller.signal,
+      });
+
+      const cleaned = normalizeSummaryText(result.text || '');
+      if (cleaned.length >= 12) {
+        sharedAICircuitBreaker.recordSuccess(candidateKey, providerAuthKey);
+        return cleaned;
+      }
+
+      const emptyReason = `Empty/short summary output (len=${cleaned.length}, finish=${result.finishReason})`;
+      sharedAICircuitBreaker.recordFailure(candidateKey, providerAuthKey, 'transient', emptyReason);
+      console.warn(
+        `[chatbot-summary] Candidate unusable (${candidate.provider}/${candidate.modelId}): ${emptyReason}`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const kind = classifyProviderError(msg, err);
+      sharedAICircuitBreaker.recordFailure(candidateKey, providerAuthKey, kind, msg);
+      if (kind === 'auth') {
+        failedAuthProviders.add(providerAuthKey);
+      }
+      console.warn(
+        `[chatbot-summary] Candidate failed (${candidate.provider}/${candidate.modelId}):`,
+        msg
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      parentSignal?.removeEventListener('abort', onParentAbort);
+    }
+  }
+
+  return fallback;
+}

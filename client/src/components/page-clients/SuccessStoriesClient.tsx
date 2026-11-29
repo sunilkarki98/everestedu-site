@@ -6,6 +6,7 @@ import { m } from "framer-motion";
 import { Quote, Star, Target, Lightbulb, Trophy } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Container } from "@/components/layout/Container";
+import { Section } from "@/components/layout/Section";
 import CallToAction from "@/components/sections/CallToAction";
 
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -84,7 +85,7 @@ export function SuccessStoriesClient() {
         breadcrumbs={[{ label: "Success Stories" }]}
       />
       
-      <section className="py-20 lg:py-28 relative overflow-hidden">
+      <Section padding="md" className="relative overflow-hidden">
         {/* Decorative background blur */}
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-accent/5 rounded-full blur-[100px] pointer-events-none -translate-y-1/2 translate-x-1/3" />
         
@@ -189,7 +190,7 @@ export function SuccessStoriesClient() {
             ))}
           </div>
         </Container>
-      </section>
+      </Section>
 
       <CallToAction 
         eyebrowText="Your Story Starts Here"

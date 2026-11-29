@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { Calendar, Clock, ChevronLeft, Share2, User } from "lucide-react";
 import { Container } from "@/components/layout/Container";
+import { Section } from "@/components/layout/Section";
 import CallToAction from "@/components/sections/CallToAction";
 import { Badge } from "@/components/ui/Badge";
 import { blogPosts } from "@/data/blog";
@@ -220,7 +221,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
         {/* Related Articles */}
         {relatedPosts.length > 0 && (
-          <section className="bg-white py-20 border-t border-slate-100">
+          <Section padding="md" className="bg-white border-t border-slate-100">
             <Container>
               <div className="flex items-center justify-between mb-12">
                 <h2 className="text-3xl font-bold text-primary">
@@ -275,7 +276,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 </Link>
               </div>
             </Container>
-          </section>
+          </Section>
         )}
 
         <CallToAction />
