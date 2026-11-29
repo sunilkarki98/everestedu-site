@@ -23,7 +23,7 @@ The system uses TWO completely decoupled Google Sheets for maximum security:
 ## 3. AI Chatbot
 - The chatbot uses the **Vercel AI SDK** (`client/src/lib/ai-provider.ts`) with support for Google Gemini, OpenAI, NVIDIA NIM, OpenRouter, and any OpenAI-compatible gateway.
 - **Never hardcode the model string in the code.**
-- The primary model and provider are dynamically determined by `AI_MODEL` (e.g., `gemini-flash-lite-latest`, `gpt-4o-mini`, `meta/llama-3.1-8b-instruct`, or `openai/gpt-4o-mini`), with optional ordered failover via `AI_FALLBACK_MODEL`.
+- The primary model and provider are dynamically determined by `AI_MODEL` (e.g., `gemini-flash-lite-latest`, `gpt-4o-mini`, `nvidia/nemotron-3.5-bolt-e4b`, or `openai/gpt-4o-mini`), with optional ordered failover via `AI_FALLBACK_MODEL`.
 - Do not let the AI invent pricing, visa rules, or office locations. All knowledge must be pulled from `src/data/` or the `llms.txt` file.
 
 ## 4. UI/UX
