@@ -104,15 +104,25 @@ export function validateTaxForm(data: Record<string, unknown>): string | null {
  * Validates chatbot lead input. Returns an error string or null if valid.
  */
 export function validateLeadForm(data: {
-  name?: string;
-  email?: string;
-  phone?: string;
+  name?: unknown;
+  email?: unknown;
+  phone?: unknown;
 }): string | null {
-  if (!data.name || data.name.trim().length < 1 || data.name.length > 100) {
+  const name = typeof data?.name === 'string' ? data.name.trim() : '';
+  const email = typeof data?.email === 'string' ? data.email.trim() : '';
+  const phone = typeof data?.phone === 'string' ? data.phone.trim() : '';
+
+  if (!name || name.length < 1 || name.length > 100) {
     return 'Name is required.';
   }
-  if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Please provide a valid email address.';
+  }
+  if (data?.phone !== undefined && data?.phone !== null && typeof data.phone !== 'string') {
+    return 'Please provide a valid phone number.';
+  }
+  if (phone && !/^[+\d\s()-]{6,20}$/.test(phone)) {
+    return 'Please provide a valid phone number.';
   }
   return null;
 }

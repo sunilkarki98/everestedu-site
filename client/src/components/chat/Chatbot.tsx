@@ -1,11 +1,62 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { X, Send, User, Mail, Phone, Loader2, AlertCircle } from "lucide-react";
 
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
 
+function createWelcomeMessage(name?: string | null): ChatMessage {
+  const firstName = name?.trim().split(/\s+/)[0] || "there";
+  return {
+    id: `welcome-${Date.now()}`,
+    role: "assistant",
+    content: `Hi ${firstName}! 👋 Welcome to Everest Education & Visa Services. How can I help you today — study abroad, visas, or tax returns?`,
+  };
+}
+
+function formatMessageContent(text: string): React.ReactNode {
+  const lines = text.split("\n");
+  return lines.map((line, lineIdx) => {
+    const cleanLine = line
+      .replace(/^#{1,6}\s+/, "")
+      .replace(/^\s*[-*]\s+/, "• ");
+
+    const parts: React.ReactNode[] = [];
+    const boldRegex = /\*\*([^*]+)\*\*/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let partIdx = 0;
+
+    while ((match = boldRegex.exec(cleanLine)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(cleanLine.slice(lastIndex, match.index).replace(/\*/g, ""));
+      }
+      parts.push(
+        <strong key={`${lineIdx}-b-${partIdx++}`} className="font-semibold">
+          {match[1]}
+        </strong>
+      );
+      lastIndex = boldRegex.lastIndex;
+    }
+
+    if (lastIndex < cleanLine.length) {
+      parts.push(cleanLine.slice(lastIndex).replace(/\*/g, ""));
+    }
+
+    return (
+      <React.Fragment key={`line-${lineIdx}`}>
+        {parts}
+        {lineIdx < lines.length - 1 ? "\n" : null}
+      </React.Fragment>
+    );
+  });
+}
 
 export function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,7 +71,7 @@ export function Chatbot() {
     phone: "",
   });
 
-  const [messages, setMessages] = useState<{ id: string; role: "user" | "assistant"; content: string }[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -37,15 +88,33 @@ export function Chatbot() {
   // Load persisted state on mount (to avoid hydration mismatch)
   useEffect(() => {
     setIsMounted(true);
-    const captured = localStorage.getItem("eevs_chatbot_lead_captured");
-    if (captured === "true") {
+    const captured = localStorage.getItem("eevs_chatbot_lead_captured") === "true";
+    if (captured) {
       setIsLeadCaptured(true);
     }
 
     try {
+      const savedName = localStorage.getItem("eevs_chatbot_visitor_name");
       const savedMessages = localStorage.getItem("eevs_chatbot_messages");
       if (savedMessages) {
-        setMessages(JSON.parse(savedMessages));
+        const parsed = JSON.parse(savedMessages);
+        if (Array.isArray(parsed)) {
+          const validMessages = parsed.filter(
+            (m): m is ChatMessage =>
+              Boolean(m) &&
+              (m.role === "user" || m.role === "assistant") &&
+              typeof m.content === "string" &&
+              m.content.trim().length > 0
+          );
+          if (validMessages.length > 0) {
+            setMessages(validMessages);
+            return;
+          }
+        }
+      }
+
+      if (captured) {
+        setMessages([createWelcomeMessage(savedName)]);
       }
     } catch {
       console.error("Failed to load chat history");
@@ -58,14 +127,24 @@ export function Chatbot() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    const trimmedInput = input.trim();
+    if (!trimmedInput || isLoading) return;
 
-    const userMessage = { id: Date.now().toString(), role: "user" as const, content: input };
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      role: "user",
+      content: trimmedInput,
+    };
     const newMessages = [...messages, userMessage];
+    shouldAutoScrollRef.current = true;
     setMessages(newMessages);
     setInput("");
     setIsLoading(true);
     setError(false);
+
+    const assistantId = (Date.now() + 1).toString();
+    let assistantAdded = false;
+    let assistantContent = "";
 
     try {
       const res = await fetch(`/api/chat`, {
@@ -74,44 +153,46 @@ export function Chatbot() {
         body: JSON.stringify({ messages: newMessages }),
       });
 
-      if (!res.ok) throw new Error("Network response was not ok");
+      if (!res.ok) throw new Error(`Chat API returned ${res.status}`);
 
       const reader = res.body?.getReader();
-      const decoder = new TextDecoder();
       if (!reader) throw new Error("No reader available");
 
-      let assistantMessage = { id: (Date.now() + 1).toString(), role: "assistant" as const, content: "" };
-      setMessages(prev => [...prev, assistantMessage]);
+      const decoder = new TextDecoder();
+      const appendChunk = (text: string) => {
+        if (!text) return;
+        assistantContent += text;
+        const updatedAssistant: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: assistantContent,
+        };
+        if (!assistantAdded) {
+          assistantAdded = true;
+          setMessages((prev) => [...prev, updatedAssistant]);
+        } else {
+          setMessages((prev) => prev.map((m) => (m.id === assistantId ? updatedAssistant : m)));
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        assistantMessage = { ...assistantMessage, content: assistantMessage.content + chunk };
-
-        setMessages(prev => {
-          const updated = [...prev];
-          updated[updated.length - 1] = assistantMessage;
-          return updated;
-        });
+        appendChunk(decoder.decode(value, { stream: true }));
       }
+      appendChunk(decoder.decode());
 
-      // If the assistant message is still empty after streaming, remove it
-      if (!assistantMessage.content.trim()) {
-        setMessages(prev => prev.filter(m => m.id !== assistantMessage.id));
+      if (!assistantContent.trim()) {
+        if (assistantAdded) {
+          setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+        }
         setError(true);
       }
     } catch (err) {
       console.error("Chat error:", err);
-      // Remove any empty assistant bubble that was added
-      setMessages(prev => {
-        const last = prev[prev.length - 1];
-        if (last && last.role === "assistant" && !last.content.trim()) {
-          return prev.slice(0, -1);
-        }
-        return prev;
-      });
+      if (assistantAdded && !assistantContent.trim()) {
+        setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+      }
       setError(true);
     } finally {
       setIsLoading(false);
@@ -125,38 +206,61 @@ export function Chatbot() {
     }
   }, [messages, isMounted]);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
 
-  // Auto scroll to bottom of chat
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    shouldAutoScrollRef.current = distanceFromBottom < 80;
+  };
+
+  // Auto scroll to bottom inside the chat container only when opened or near bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (!isOpen) {
+      shouldAutoScrollRef.current = true;
+      return;
+    }
+    const el = messagesContainerRef.current;
+    if (el && shouldAutoScrollRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages, isOpen, isLoading]);
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!leadForm.name || !leadForm.email) return;
+    const cleanName = leadForm.name.trim();
+    const cleanEmail = leadForm.email.trim();
+    const cleanPhone = leadForm.phone.trim();
+    if (!cleanName || !cleanEmail) return;
 
     setIsSubmittingLead(true);
     try {
       const res = await fetch(`/api/chatbot-leads`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(leadForm),
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+        }),
       });
 
-      if (res.ok) {
-        setIsLeadCaptured(true);
-        localStorage.setItem("eevs_chatbot_lead_captured", "true");
-      } else {
+      if (!res.ok) {
         console.error("Failed to capture lead");
-        setIsLeadCaptured(true); // Let them chat anyway
-        localStorage.setItem("eevs_chatbot_lead_captured", "true");
       }
     } catch (error) {
       console.error("Error submitting lead:", error);
+    } finally {
+      // Fall back gracefully if lead capture fails so the visitor can always chat
+      shouldAutoScrollRef.current = true;
       setIsLeadCaptured(true);
       localStorage.setItem("eevs_chatbot_lead_captured", "true");
-    } finally {
+      const firstName = cleanName.split(/\s+/)[0] || "there";
+      localStorage.setItem("eevs_chatbot_visitor_name", firstName);
+      setMessages([createWelcomeMessage(cleanName)]);
+      setError(false);
       setIsSubmittingLead(false);
     }
   };
@@ -164,19 +268,28 @@ export function Chatbot() {
   // Prevent rendering until mounted to avoid hydration errors
   if (!isMounted) return null;
 
+  const visibleMessages = messages.filter(
+    (m) => m && typeof m.content === "string" && m.content.trim().length > 0
+  );
+  const showTypingIndicator =
+    isLoading &&
+    (visibleMessages.length === 0 ||
+      visibleMessages[visibleMessages.length - 1]?.role === "user");
+
   return (
-    <div className={`fixed right-6 z-[95] transition-all duration-300 ease-in-out ${isShifted ? 'bottom-[450px]' : 'bottom-24'}`}>
+    <div className={`fixed right-4 sm:right-6 z-[95] transition-all duration-300 ease-in-out ${isShifted && !isOpen ? 'bottom-[450px]' : 'bottom-24'}`}>
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col h-[500px]"
+            className="absolute bottom-16 right-0 w-[calc(100vw-2rem)] sm:w-[400px] bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200 flex flex-col h-[min(640px,calc(100dvh-11rem))]"
           >
             {/* Header */}
-            <div className="bg-primary px-4 py-3 flex justify-between items-center text-white">
+            <div className="bg-primary px-4 py-3 flex justify-between items-center text-white shrink-0">
               <div>
                 <h3 className="font-semibold">Everest Assistant</h3>
                 <p className="text-xs text-white/80">We typically reply instantly</p>
@@ -191,13 +304,14 @@ export function Chatbot() {
             </div>
 
             {/* Content Area */}
-            <div className="flex-1 overflow-hidden bg-gray-50 flex flex-col relative">
+            <div className="flex-1 min-h-0 overflow-hidden bg-gray-50 flex flex-col relative">
               {!isLeadCaptured ? (
                 /* Lead Capture Form */
-                <div className="p-6 flex flex-col h-full justify-center">
+                <div data-lenis-prevent className="p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col">
+                  <div className="my-auto">
                   <div className="mb-6 text-center">
                     <div className="w-16 h-16 bg-accent/20 border border-accent/30 rounded-full flex items-center justify-center mx-auto mb-3 overflow-hidden shadow-inner relative">
-                      <Image src="/logos/aibot.png" alt="AI Assistant" fill sizes="64px" className="object-contain" />
+                      <Image src="/logos/aibot.png" alt="Everest Assistant" fill sizes="64px" className="object-contain" />
                     </div>
                     <h4 className="font-medium text-gray-900 mb-1">Hi there! 👋</h4>
                     <p className="text-sm text-gray-500">
@@ -252,33 +366,39 @@ export function Chatbot() {
                       )}
                     </button>
                   </form>
+                  </div>
                 </div>
               ) : (
                 /* Chat Messages Area */
                 <>
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                    {messages.length === 0 && (
+                  <div
+                    ref={messagesContainerRef}
+                    onScroll={handleMessagesScroll}
+                    data-lenis-prevent
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4"
+                  >
+                    {visibleMessages.length === 0 && (
                       <div className="text-center text-gray-500 text-sm mt-4">
                         Ask us anything about studying abroad!
                       </div>
                     )}
-                    {messages.map((m) => (
+                    {visibleMessages.map((m) => (
                       <div
                         key={m.id}
                         className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
                       >
                         <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user"
+                          className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ${m.role === "user"
                               ? "bg-primary text-white rounded-br-none"
                               : "bg-white text-gray-800 border border-gray-100 shadow-sm rounded-bl-none"
                             }`}
                         >
-                          {m.content}
+                          {m.role === "assistant" ? formatMessageContent(m.content) : m.content}
                         </div>
                       </div>
                     ))}
 
-                    {isLoading && (
+                    {showTypingIndicator && (
                       <div className="flex justify-start">
                         <div className="bg-white border border-gray-100 shadow-sm rounded-2xl rounded-bl-none px-4 py-3 flex gap-1 items-center">
                           <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
@@ -296,12 +416,10 @@ export function Chatbot() {
                         </div>
                       </div>
                     )}
-
-                    <div ref={messagesEndRef} />
                   </div>
 
                   {/* Input Area */}
-                  <div className="p-3 bg-white border-t border-gray-100">
+                  <div className="p-3 bg-white border-t border-gray-100 shrink-0">
                     <form
                       onSubmit={handleSubmit}
                       className="flex items-center gap-2 bg-gray-50 rounded-full border border-gray-200 px-2 py-1.5"
@@ -339,7 +457,7 @@ export function Chatbot() {
             transition={{ delay: 1.5, duration: 0.4 }}
             className="absolute right-[80px] top-1/2 -translate-y-1/2 whitespace-nowrap bg-white text-slate-800 text-sm font-semibold py-2.5 px-4 rounded-2xl shadow-xl border border-slate-100 flex items-center pointer-events-none"
           >
-            <span>Hi! I&apos;m Everest AI 👋</span>
+            <span>Hi! I&apos;m Everest Assistant 👋</span>
             {/* Triangle pointer */}
             <div className="absolute right-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 bg-white border-r border-t border-slate-100 rotate-45"></div>
           </motion.div>

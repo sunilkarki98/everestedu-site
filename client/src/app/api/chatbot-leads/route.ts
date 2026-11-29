@@ -7,30 +7,38 @@ import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 const leadLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
 export async function POST(req: NextRequest) {
-  // Rate limiting
-  const ip = getClientIp(req);
-  const { allowed } = leadLimiter.check(ip);
-  if (!allowed) {
-    return Response.json(
-      { error: 'Too many requests. Please try again shortly.' },
-      { status: 429 }
-    );
-  }
-
-  const { name, email, phone } = await req.json();
-
-  const validationError = validateLeadForm({ name, email, phone });
-  if (validationError) {
-    return Response.json({ error: validationError }, { status: 400 });
-  }
-
   try {
+    // Rate limiting
+    const ip = getClientIp(req);
+    const { allowed } = leadLimiter.check(ip);
+    if (!allowed) {
+      return Response.json(
+        { error: 'Too many requests. Please try again shortly.' },
+        { status: 429 }
+      );
+    }
+
+    let body: { name?: unknown; email?: unknown; phone?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return Response.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const validationError = validateLeadForm(body);
+    if (validationError) {
+      return Response.json({ error: validationError }, { status: 400 });
+    }
+
     const sheetId = process.env.GOOGLE_CRM_SHEET_ID;
-    
     if (!sheetId) {
       console.error('GOOGLE_CRM_SHEET_ID environment variable is not set');
       return Response.json({ error: 'Server configuration error' }, { status: 500 });
     }
+
+    const cleanName = String(body.name).trim().slice(0, 100);
+    const cleanEmail = String(body.email).trim().slice(0, 254);
+    const cleanPhone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 20) : '';
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
@@ -39,9 +47,9 @@ export async function POST(req: NextRequest) {
       requestBody: {
         values: [[
           new Date().toISOString(),
-          name.substring(0, 100),
-          email.substring(0, 100),
-          (phone || '').substring(0, 20),
+          cleanName,
+          cleanEmail,
+          cleanPhone,
           '', // No message for Chatbot leads
           'Chatbot' // Source
         ]],
