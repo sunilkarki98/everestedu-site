@@ -9,7 +9,7 @@ import { Section } from "@/components/layout/Section";
 import CallToAction from "@/components/sections/CallToAction";
 import { Badge } from "@/components/ui/Badge";
 import { blogPosts } from "@/data/blog";
-import { getCanonicalUrl } from "@/lib/seo";
+import { getCanonicalUrl, getBaseUrl } from "@/lib/seo";
 
 // Generate static paths for build time
 export function generateStaticParams() {
@@ -75,16 +75,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const relatedPosts = blogPosts.filter((p) => p.id !== post.id).slice(0, 3);
 
   // JSON-LD for this article
+  const baseUrl = getBaseUrl();
+  const articleUrl = getCanonicalUrl(`/blog/${post.id}`);
+  const imageUrl = post.image.startsWith("http") ? post.image : `${baseUrl}${post.image}`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": getCanonicalUrl(`/blog/${post.id}`)
+      "@id": articleUrl,
     },
     headline: post.title,
     description: post.excerpt,
     datePublished: post.date,
+    dateModified: post.date,
     author: {
       "@type": "Organization",
       name: post.author,
@@ -92,8 +97,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     publisher: {
       "@type": "Organization",
       name: "Everest Education & Visa Services",
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/logos/everestlogo.jpeg`,
+      },
     },
-    image: post.image,
+    image: imageUrl,
   };
 
   return (
@@ -161,7 +170,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                   </h4>
                   <div className="flex gap-4">
                     <a
-                      href={`https://www.facebook.com/sharer/sharer.php?u=https://eevsgroup.com/blog/${post.id}`}
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-slate-50 shadow-sm border border-[#1877F2]/20 flex items-center justify-center text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-colors"
@@ -170,7 +179,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                     </a>
                     <a
-                      href={`https://twitter.com/intent/tweet?url=https://eevsgroup.com/blog/${post.id}&text=${encodeURIComponent(post.title)}`}
+                      href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(articleUrl)}&text=${encodeURIComponent(post.title)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-slate-50 shadow-sm border border-[#1DA1F2]/20 flex items-center justify-center text-[#1DA1F2] hover:bg-[#1DA1F2] hover:text-white transition-colors"
@@ -179,7 +188,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-[18px] h-[18px]"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
                     </a>
                     <a
-                      href={`https://www.linkedin.com/sharing/share-offsite/?url=https://eevsgroup.com/blog/${post.id}`}
+                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(articleUrl)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-slate-50 shadow-sm border border-[#0A66C2]/20 flex items-center justify-center text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-colors"

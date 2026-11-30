@@ -6,7 +6,13 @@ import { aboutFaqs } from "@/data/faqs";
 export const metadata: Metadata = {
   title: "About Us | Everest Education & Visa Services",
   description: "Learn about our journey, our team of expert counselors, and our mission to provide the best education and migration services.",
-  keywords: ["about Everest Education", "education consultants Australia", "visa agents Australia", "study abroad consultants"],
+  keywords: [
+    "about Everest Education",
+    "OMARA registered migration agents Australia",
+    "QEAC certified education counsellors",
+    "education consultants Canberra Perth",
+    "Australia education consultancy Kathmandu Butwal",
+  ],
   alternates: {
     canonical: getCanonicalUrl("/about"),
   },

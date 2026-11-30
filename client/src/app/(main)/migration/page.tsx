@@ -1,7 +1,18 @@
 import { Metadata } from "next";
 import { ServiceDetailClient } from "@/components/page-clients/ServiceDetailClient";
 import { migrationServices } from "@/data/services";
-import { getCanonicalUrl } from "@/lib/seo";
+import { getCanonicalUrl, getBaseUrl, createOgMetadata, createTwitterMetadata } from "@/lib/seo";
+
+const DEFAULT_MIGRATION_KEYWORDS = [
+  "Australian student visa Subclass 500",
+  "skilled migration Australia 189 190 491",
+  "Canberra Matrix ACT state nomination",
+  "Skills in Demand 482 visa CSOL",
+  "Subclass 485 Post-Higher Education Work",
+  "partner visa 820 801 Australia",
+  "ART visa appeal Australia",
+  "migration agent Canberra Perth",
+];
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ service?: string }> }): Promise<Metadata> {
   const resolvedParams = await searchParams;
@@ -9,43 +20,31 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const activeService = migrationServices.find(s => s.id === serviceId);
 
   if (activeService) {
+    const title = `${activeService.title} | Migration Services | Everest Education`;
+    const description = activeService.overview || activeService.description;
     return {
-      title: `${activeService.title} | Visa & Migration Services Australia | Everest Education`,
-      description: activeService.overview || activeService.description,
-      keywords: ["Australian student visa", "skilled migration Australia", "PR pathway Australia", "partner visa Australia", "migration agent Australia", "485 visa", "ART appeal"],
+      title,
+      description,
+      keywords: [...(activeService.seoKeywords || []), ...DEFAULT_MIGRATION_KEYWORDS],
       alternates: {
         canonical: getCanonicalUrl("/migration"),
       },
-      openGraph: {
-        title: `${activeService.title} | Visa & Migration Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-        type: "website",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: `${activeService.title} | Visa & Migration Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-      },
+      openGraph: createOgMetadata({ title, description, path: "/migration" }),
+      twitter: createTwitterMetadata({ title, description }),
     };
   }
 
+  const title = "Visa & Migration Services Australia | Everest Education";
+  const description = "Australian visa and migration services with Registered Migration Agents: Student Visa (500), 485 Graduate, Skilled Migration (189/190/491/191), 482 Skills in Demand, Partner Visas & ART Appeals.";
   return {
-    title: "Visa & Migration Services Australia | Student Visa, PR, Partner Visa | Everest Education",
-    description: "Professional Australian visa and migration services by Registered Migration Agents. Expert support for Student Visa (500), Skilled Migration (189/190/491), Partner Visas, 485 Graduate Visa, ART Appeals, and Citizenship applications.",
-    keywords: ["Australian student visa", "skilled migration Australia", "PR pathway Australia", "partner visa Australia", "migration agent Australia", "485 visa", "ART appeal"],
+    title,
+    description,
+    keywords: DEFAULT_MIGRATION_KEYWORDS,
     alternates: {
       canonical: getCanonicalUrl("/migration"),
     },
-    openGraph: {
-      title: "Visa & Migration Services | Everest Education",
-      description: "Professional Australian visa and migration services by Registered Migration Agents.",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Visa & Migration Services | Everest Education",
-      description: "Professional Australian visa and migration services by Registered Migration Agents.",
-    },
+    openGraph: createOgMetadata({ title, description, path: "/migration" }),
+    twitter: createTwitterMetadata({ title, description }),
   };
 }
 
@@ -63,7 +62,7 @@ const jsonLd = {
     "provider": {
       "@type": "Organization",
       "name": "Everest Education & Visa Services",
-      "url": "https://eevsgroup.com"
+      "url": getBaseUrl()
     },
     "areaServed": "Australia"
   }))

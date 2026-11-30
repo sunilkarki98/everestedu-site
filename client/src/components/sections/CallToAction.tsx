@@ -5,6 +5,8 @@ import Image from "next/image";
 import { ExternalLink, MessageCircle } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { Section } from "@/components/layout/Section";
+import { getWhatsAppUrl } from "@/lib/utils";
+import { siteConfig } from "@/config/site";
 
 interface CallToActionProps {
   eyebrowText?: string;
@@ -20,7 +22,7 @@ const CallToAction = ({
   title,
   description = "Book a free consultation with our experienced education and migration advisors. Get personalized guidance tailored to your goals.",
   secondaryButtonText = "Chat on WhatsApp",
-  secondaryButtonLink = "https://wa.me/61406000815",
+  secondaryButtonLink = getWhatsAppUrl(),
   showSecondaryIcon = true,
 }: CallToActionProps = {}) => {
   return (
@@ -61,7 +63,7 @@ const CallToAction = ({
             {/* CTA Buttons */}
             <div className="flex flex-row items-center gap-2 sm:gap-3">
               <a
-                href="https://calendly.com/samir-dreamtrip"
+                href={siteConfig.links.bookConsultation}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group relative inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-accent text-primary font-bold text-sm rounded-xl overflow-hidden shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex-1 sm:flex-none"

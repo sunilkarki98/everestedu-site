@@ -1,17 +1,25 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { X, Send, User, Mail, Phone, Loader2, AlertCircle } from "lucide-react";
+import { X, Send, User, Mail, Phone, Loader2, AlertCircle, RotateCcw } from "lucide-react";
 
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  incomplete?: boolean;
 };
 
 const SUMMARY_SYNCED_SIG_KEY = "eevs_chatbot_synced_signature";
+const LEAD_CAPTURED_KEY = "eevs_chatbot_lead_captured";
+const LEAD_TOKEN_KEY = "eevs_chatbot_lead_token";
+const VISITOR_NAME_KEY = "eevs_chatbot_visitor_name";
+const MESSAGES_KEY = "eevs_chatbot_messages";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^[+\d\s()-]{6,20}$/;
 
 function getConversationSignature(conversation: ChatMessage[]): string {
   const lastMsg = conversation[conversation.length - 1];
@@ -35,6 +43,67 @@ function createWelcomeMessage(name?: string | null): ChatMessage {
   };
 }
 
+function renderTextWithLinks(text: string, keyPrefix: string, linkClassName: string): React.ReactNode[] {
+  const cleanText = text.replace(/[*`]/g, "");
+  const tokenRegex = /(https?:\/\/[^\s<>"']+|[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = tokenRegex.exec(cleanText)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(cleanText.slice(lastIndex, match.index));
+    }
+
+    let rawToken = match[0];
+    let trailing = "";
+    const trailingMatch = /[.,;:!?)\]]+$/.exec(rawToken);
+    if (trailingMatch) {
+      trailing = trailingMatch[0];
+      rawToken = rawToken.slice(0, -trailing.length);
+    }
+
+    if (rawToken.startsWith("http://") || rawToken.startsWith("https://")) {
+      nodes.push(
+        <a
+          key={`${keyPrefix}-u-${idx++}`}
+          href={rawToken}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClassName}
+        >
+          {rawToken}
+        </a>
+      );
+    } else if (EMAIL_RE.test(rawToken)) {
+      nodes.push(
+        <a
+          key={`${keyPrefix}-e-${idx++}`}
+          href={`mailto:${rawToken}`}
+          className={linkClassName}
+        >
+          {rawToken}
+        </a>
+      );
+    } else {
+      nodes.push(rawToken);
+    }
+
+    if (trailing) {
+      nodes.push(trailing);
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < cleanText.length) {
+    nodes.push(cleanText.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
 function formatMessageContent(text: string): React.ReactNode {
   const lines = text.split("\n");
   return lines.map((line, lineIdx) => {
@@ -47,21 +116,34 @@ function formatMessageContent(text: string): React.ReactNode {
     let lastIndex = 0;
     let match: RegExpExecArray | null;
     let partIdx = 0;
+    const linkClass = "underline underline-offset-2 text-primary hover:text-primary/80 break-all";
 
     while ((match = boldRegex.exec(cleanLine)) !== null) {
       if (match.index > lastIndex) {
-        parts.push(cleanLine.slice(lastIndex, match.index).replace(/\*/g, ""));
+        parts.push(
+          ...renderTextWithLinks(
+            cleanLine.slice(lastIndex, match.index),
+            `${lineIdx}-t-${partIdx++}`,
+            linkClass
+          )
+        );
       }
       parts.push(
         <strong key={`${lineIdx}-b-${partIdx++}`} className="font-semibold">
-          {match[1]}
+          {renderTextWithLinks(match[1], `${lineIdx}-bi-${partIdx++}`, linkClass)}
         </strong>
       );
       lastIndex = boldRegex.lastIndex;
     }
 
     if (lastIndex < cleanLine.length) {
-      parts.push(cleanLine.slice(lastIndex).replace(/\*/g, ""));
+      parts.push(
+        ...renderTextWithLinks(
+          cleanLine.slice(lastIndex),
+          `${lineIdx}-e-${partIdx++}`,
+          linkClass
+        )
+      );
     }
 
     return (
@@ -77,6 +159,7 @@ export function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLeadCaptured, setIsLeadCaptured] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
+  const [leadError, setLeadError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
 
@@ -91,12 +174,16 @@ export function Chatbot() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isShifted, setIsShifted] = useState(false);
+
   const chatAbortRef = useRef<AbortController | null>(null);
   const leadTokenRef = useRef<string | null>(null);
   const latestMessagesRef = useRef<ChatMessage[]>([]);
+  const isLoadingRef = useRef(false);
   const confirmedSyncedSignatureRef = useRef<string>("");
   const inFlightSignatureRef = useRef<string>("");
   const summaryTimerRef = useRef<number | null>(null);
+  const leadNameInputRef = useRef<HTMLInputElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
 
   const syncSummary = async (
     conversation: ChatMessage[],
@@ -128,7 +215,7 @@ export function Chatbot() {
       if (res.status === 401) {
         leadTokenRef.current = null;
         confirmedSyncedSignatureRef.current = "";
-        localStorage.removeItem("eevs_chatbot_lead_token");
+        localStorage.removeItem(LEAD_TOKEN_KEY);
         localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
       } else if (res.ok) {
         confirmedSyncedSignatureRef.current = signature;
@@ -180,13 +267,13 @@ export function Chatbot() {
 
   useEffect(() => {
     const handleQuickActionsToggle = (e: Event) => {
-      setIsShifted((e as CustomEvent).detail);
+      setIsShifted(Boolean((e as CustomEvent).detail));
     };
     const handlePageHide = () => {
       flushRef.current(true);
     };
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
+      if (document.visibilityState === "hidden" && !isLoadingRef.current) {
         flushRef.current(true);
       }
     };
@@ -205,14 +292,39 @@ export function Chatbot() {
     };
   }, []);
 
+  // Close with Escape and focus the active input when opened
+  useEffect(() => {
+    if (!isOpen) return;
+
+    window.dispatchEvent(new Event("chatbot-opened"));
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        flushRef.current();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    const focusTimer = window.setTimeout(() => {
+      if (!isLeadCaptured) {
+        leadNameInputRef.current?.focus();
+      } else {
+        chatInputRef.current?.focus();
+      }
+    }, 60);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.clearTimeout(focusTimer);
+    };
+  }, [isOpen, isLeadCaptured]);
+
   // Load persisted state on mount (to avoid hydration mismatch)
   useEffect(() => {
     setIsMounted(true);
-    const captured = localStorage.getItem("eevs_chatbot_lead_captured") === "true";
-    if (captured) {
-      setIsLeadCaptured(true);
-    }
-    const savedLeadToken = localStorage.getItem("eevs_chatbot_lead_token");
+    const captured = localStorage.getItem(LEAD_CAPTURED_KEY) === "true";
+    const savedLeadToken = localStorage.getItem(LEAD_TOKEN_KEY);
     if (savedLeadToken) {
       leadTokenRef.current = savedLeadToken;
     }
@@ -222,8 +334,8 @@ export function Chatbot() {
     }
 
     try {
-      const savedName = localStorage.getItem("eevs_chatbot_visitor_name");
-      const savedMessages = localStorage.getItem("eevs_chatbot_messages");
+      const savedName = localStorage.getItem(VISITOR_NAME_KEY);
+      const savedMessages = localStorage.getItem(MESSAGES_KEY);
       if (savedMessages) {
         const parsed = JSON.parse(savedMessages);
         if (Array.isArray(parsed)) {
@@ -235,6 +347,7 @@ export function Chatbot() {
               m.content.trim().length > 0
           );
           if (validMessages.length > 0) {
+            if (captured) setIsLeadCaptured(true);
             latestMessagesRef.current = validMessages;
             setMessages(validMessages);
             return;
@@ -242,10 +355,14 @@ export function Chatbot() {
         }
       }
 
-      if (captured) {
+      if (captured && savedLeadToken) {
+        setIsLeadCaptured(true);
         const welcome = [createWelcomeMessage(savedName)];
         latestMessagesRef.current = welcome;
         setMessages(welcome);
+      } else if (captured && !savedLeadToken) {
+        // Recover cleanly when a previous lead session expired or never produced a token
+        localStorage.removeItem(LEAD_CAPTURED_KEY);
       }
     } catch {
       console.error("Failed to load chat history");
@@ -257,7 +374,7 @@ export function Chatbot() {
   };
 
   const sendConversation = async (conversation: ChatMessage[]) => {
-    if (isLoading || conversation.length === 0) return;
+    if (isLoadingRef.current || conversation.length === 0) return;
 
     chatAbortRef.current?.abort();
     const controller = new AbortController();
@@ -265,6 +382,7 @@ export function Chatbot() {
     const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
 
     shouldAutoScrollRef.current = true;
+    isLoadingRef.current = true;
     setIsLoading(true);
     setErrorMessage(null);
 
@@ -275,10 +393,15 @@ export function Chatbot() {
     latestMessagesRef.current = conversation;
 
     try {
+      const payloadMessages = conversation
+        .filter((m) => !m.incomplete)
+        .slice(-6)
+        .map(({ role, content }) => ({ role, content }));
+
       const res = await fetch(`/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: conversation }),
+        body: JSON.stringify({ messages: payloadMessages }),
         signal: controller.signal,
       });
 
@@ -331,18 +454,40 @@ export function Chatbot() {
         latestConversation = conversation;
         latestMessagesRef.current = conversation;
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+      } else if (assistantAdded && assistantContent.trim()) {
+        const incompleteAssistant: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: assistantContent,
+          incomplete: true,
+        };
+        latestConversation = [...conversation, incompleteAssistant];
+        latestMessagesRef.current = latestConversation;
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? incompleteAssistant : m))
+        );
       }
-      if (controller.signal.aborted && !assistantContent.trim()) {
-        setErrorMessage("Request timed out. Please retry.");
+
+      if (controller.signal.aborted) {
+        setErrorMessage(
+          assistantContent.trim()
+            ? "Response was interrupted. Please retry."
+            : "Request timed out. Please retry."
+        );
       } else {
         console.error("Chat error:", err);
-        setErrorMessage("Unable to connect. Please try again.");
+        setErrorMessage(
+          assistantContent.trim()
+            ? "Response was interrupted. Please retry."
+            : "Unable to connect. Please try again."
+        );
       }
     } finally {
       window.clearTimeout(timeoutId);
       if (chatAbortRef.current === controller) {
         chatAbortRef.current = null;
       }
+      isLoadingRef.current = false;
       setIsLoading(false);
       scheduleSummarySync(latestConversation);
     }
@@ -351,27 +496,69 @@ export function Chatbot() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedInput = input.trim();
-    if (!trimmedInput || isLoading) return;
+    if (!trimmedInput || isLoadingRef.current) return;
 
+    const cleanHistory = messages.filter((m) => !m.incomplete);
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       role: "user",
       content: trimmedInput,
     };
-    const newMessages = [...messages, userMessage];
+    const newMessages = [...cleanHistory, userMessage];
     latestMessagesRef.current = newMessages;
     setMessages(newMessages);
     setInput("");
     await sendConversation(newMessages);
   };
 
-  // Persist messages whenever they change
+  const handleRetry = () => {
+    if (isLoadingRef.current) return;
+    const baseMessages =
+      messages[messages.length - 1]?.incomplete ? messages.slice(0, -1) : messages;
+    if (baseMessages[baseMessages.length - 1]?.role !== "user") return;
+    latestMessagesRef.current = baseMessages;
+    setMessages(baseMessages);
+    void sendConversation(baseMessages);
+  };
+
+  const handleResetChat = () => {
+    if (isLoadingRef.current) {
+      chatAbortRef.current?.abort();
+    }
+    flushPendingSummary();
+    setErrorMessage(null);
+    setInput("");
+
+    if (!leadTokenRef.current) {
+      localStorage.removeItem(LEAD_CAPTURED_KEY);
+      localStorage.removeItem(MESSAGES_KEY);
+      localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
+      latestMessagesRef.current = [];
+      setMessages([]);
+      setIsLeadCaptured(false);
+      return;
+    }
+
+    const savedName = localStorage.getItem(VISITOR_NAME_KEY);
+    const welcome = [createWelcomeMessage(savedName)];
+    confirmedSyncedSignatureRef.current = "";
+    inFlightSignatureRef.current = "";
+    localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
+    latestMessagesRef.current = welcome;
+    setMessages(welcome);
+  };
+
+  // Persist messages once per settled turn (avoid synchronous JSON writes on every streamed token)
   useEffect(() => {
     latestMessagesRef.current = messages;
-    if (isMounted && messages.length > 0) {
-      localStorage.setItem("eevs_chatbot_messages", JSON.stringify(messages));
+    if (isMounted && !isLoading && messages.length > 0) {
+      try {
+        localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+      } catch {
+        // Ignore storage quota errors
+      }
     }
-  }, [messages, isMounted]);
+  }, [messages, isMounted, isLoading]);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = useRef(true);
@@ -400,9 +587,24 @@ export function Chatbot() {
     const cleanName = leadForm.name.trim();
     const cleanEmail = leadForm.email.trim();
     const cleanPhone = leadForm.phone.trim();
-    if (!cleanName || !cleanEmail) return;
 
+    if (!cleanName || cleanName.length > 100) {
+      setLeadError("Please enter your name.");
+      return;
+    }
+    if (!cleanEmail || cleanEmail.length > 254 || !EMAIL_RE.test(cleanEmail)) {
+      setLeadError("Please enter a valid email address.");
+      return;
+    }
+    if (cleanPhone && !PHONE_RE.test(cleanPhone)) {
+      setLeadError("Please enter a valid phone number (6–20 digits) or leave it blank.");
+      return;
+    }
+
+    setLeadError(null);
     setIsSubmittingLead(true);
+    let validationRejected = false;
+
     try {
       const res = await fetch(`/api/chatbot-leads`, {
         method: "POST",
@@ -414,32 +616,42 @@ export function Chatbot() {
         }),
       });
 
+      const data = await res.json().catch(() => null);
+      if (res.status === 400) {
+        validationRejected = true;
+        setLeadError(
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "Please check your details and try again."
+        );
+        return;
+      }
+
       if (!res.ok) {
         console.error("Failed to capture lead");
-      } else {
-        const data = await res.json().catch(() => null);
-        if (typeof data?.leadToken === "string" && data.leadToken) {
-          leadTokenRef.current = data.leadToken;
-          localStorage.setItem("eevs_chatbot_lead_token", data.leadToken);
-          confirmedSyncedSignatureRef.current = "";
-          inFlightSignatureRef.current = "";
-          localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
-        }
+      } else if (typeof data?.leadToken === "string" && data.leadToken) {
+        leadTokenRef.current = data.leadToken;
+        localStorage.setItem(LEAD_TOKEN_KEY, data.leadToken);
+        confirmedSyncedSignatureRef.current = "";
+        inFlightSignatureRef.current = "";
+        localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
       }
     } catch (error) {
       console.error("Error submitting lead:", error);
     } finally {
-      // Fall back gracefully if lead capture fails so the visitor can always chat
-      shouldAutoScrollRef.current = true;
-      setIsLeadCaptured(true);
-      localStorage.setItem("eevs_chatbot_lead_captured", "true");
-      const firstName = cleanName.split(/\s+/)[0] || "there";
-      localStorage.setItem("eevs_chatbot_visitor_name", firstName);
-      const welcome = [createWelcomeMessage(cleanName)];
-      latestMessagesRef.current = welcome;
-      setMessages(welcome);
-      setErrorMessage(null);
       setIsSubmittingLead(false);
+      if (!validationRejected) {
+        // Fall back gracefully if lead capture fails due to server/network issues so the visitor can always chat
+        shouldAutoScrollRef.current = true;
+        setIsLeadCaptured(true);
+        localStorage.setItem(LEAD_CAPTURED_KEY, "true");
+        const firstName = cleanName.split(/\s+/)[0] || "there";
+        localStorage.setItem(VISITOR_NAME_KEY, firstName);
+        const welcome = [createWelcomeMessage(cleanName)];
+        latestMessagesRef.current = welcome;
+        setMessages(welcome);
+        setErrorMessage(null);
+      }
     }
   };
 
@@ -449,16 +661,26 @@ export function Chatbot() {
   const visibleMessages = messages.filter(
     (m) => m && typeof m.content === "string" && m.content.trim().length > 0
   );
+  const lastVisibleMessage = visibleMessages[visibleMessages.length - 1];
+  const canRetry =
+    !isLoading &&
+    (lastVisibleMessage?.role === "user" || Boolean(lastVisibleMessage?.incomplete));
   const showTypingIndicator =
     isLoading &&
-    (visibleMessages.length === 0 ||
-      visibleMessages[visibleMessages.length - 1]?.role === "user");
+    (visibleMessages.length === 0 || lastVisibleMessage?.role === "user");
 
   return (
-    <div className={`fixed right-4 sm:right-6 z-[95] transition-all duration-300 ease-in-out ${isShifted && !isOpen ? 'bottom-[450px]' : 'bottom-24'}`}>
+    <div
+      className={`fixed right-4 sm:right-6 z-[95] transition-all duration-300 ease-in-out ${
+        isShifted && !isOpen ? "bottom-[450px]" : "bottom-24"
+      }`}
+    >
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
+            role="dialog"
+            aria-modal="false"
+            aria-label="Everest Assistant chat"
             data-lenis-prevent
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -472,16 +694,30 @@ export function Chatbot() {
                 <h3 className="font-semibold">Everest Assistant</h3>
                 <p className="text-xs text-white/80">We typically reply instantly</p>
               </div>
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  flushPendingSummary();
-                }}
-                className="p-1 hover:bg-white/20 rounded-full transition-colors"
-                aria-label="Close Chat"
-              >
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-1">
+                {isLeadCaptured && (
+                  <button
+                    type="button"
+                    onClick={handleResetChat}
+                    className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
+                    aria-label="Start new chat"
+                    title="New chat"
+                  >
+                    <RotateCcw size={16} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    flushPendingSummary();
+                  }}
+                  className="p-1 hover:bg-white/20 rounded-full transition-colors"
+                  aria-label="Close Chat"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
 
             {/* Content Area */}
@@ -490,66 +726,85 @@ export function Chatbot() {
                 /* Lead Capture Form */
                 <div data-lenis-prevent className="p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col">
                   <div className="my-auto">
-                  <div className="mb-6 text-center">
-                    <div className="w-16 h-16 bg-accent/20 border border-accent/30 rounded-full flex items-center justify-center mx-auto mb-3 overflow-hidden shadow-inner relative">
-                      <Image src="/logos/aibot.png" alt="Everest Assistant" fill sizes="64px" className="object-contain" />
+                    <div className="mb-6 text-center">
+                      <div className="w-16 h-16 bg-accent/20 border border-accent/30 rounded-full flex items-center justify-center mx-auto mb-3 overflow-hidden shadow-inner relative">
+                        <Image src="/logos/aibot.png" alt="Everest Assistant" fill sizes="64px" className="object-contain" />
+                      </div>
+                      <h4 className="font-medium text-gray-900 mb-1">Hi there! 👋</h4>
+                      <p className="text-sm text-gray-500">
+                        Before we start, please let us know how to reach you.
+                      </p>
                     </div>
-                    <h4 className="font-medium text-gray-900 mb-1">Hi there! 👋</h4>
-                    <p className="text-sm text-gray-500">
-                      Before we start, please let us know how to reach you.
-                    </p>
-                  </div>
-                  <form onSubmit={handleLeadSubmit} className="space-y-4">
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                      <input
-                        type="text"
-                        required
-                        maxLength={100}
-                        placeholder="Your Name"
-                        className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
-                        value={leadForm.name}
-                        onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                      />
-                    </div>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                      <input
-                        type="email"
-                        required
-                        maxLength={254}
-                        placeholder="Email Address"
-                        className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
-                        value={leadForm.email}
-                        onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                      />
-                    </div>
-                    <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                      <input
-                        type="tel"
-                        maxLength={20}
-                        placeholder="Phone Number (Optional)"
-                        className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
-                        value={leadForm.phone}
-                        onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingLead}
-                      className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
-                    >
-                      {isSubmittingLead ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Starting...
-                        </>
-                      ) : (
-                        "Start Chat"
+                    <form onSubmit={handleLeadSubmit} className="space-y-4">
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <input
+                          ref={leadNameInputRef}
+                          type="text"
+                          required
+                          maxLength={100}
+                          placeholder="Your Name"
+                          aria-label="Your Name"
+                          className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
+                          value={leadForm.name}
+                          onChange={(e) => {
+                            setLeadError(null);
+                            setLeadForm({ ...leadForm, name: e.target.value });
+                          }}
+                        />
+                      </div>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <input
+                          type="email"
+                          required
+                          maxLength={254}
+                          placeholder="Email Address"
+                          aria-label="Email Address"
+                          className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
+                          value={leadForm.email}
+                          onChange={(e) => {
+                            setLeadError(null);
+                            setLeadForm({ ...leadForm, email: e.target.value });
+                          }}
+                        />
+                      </div>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <input
+                          type="tel"
+                          maxLength={20}
+                          placeholder="Phone Number (Optional)"
+                          aria-label="Phone Number"
+                          className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm bg-white text-gray-900"
+                          value={leadForm.phone}
+                          onChange={(e) => {
+                            setLeadError(null);
+                            setLeadForm({ ...leadForm, phone: e.target.value });
+                          }}
+                        />
+                      </div>
+                      {leadError && (
+                        <div className="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-lg flex items-center gap-2 border border-red-100">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{leadError}</span>
+                        </div>
                       )}
-                    </button>
-                  </form>
+                      <button
+                        type="submit"
+                        disabled={isSubmittingLead}
+                        className="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                      >
+                        {isSubmittingLead ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Starting...
+                          </>
+                        ) : (
+                          "Start Chat"
+                        )}
+                      </button>
+                    </form>
                   </div>
                 </div>
               ) : (
@@ -566,18 +821,19 @@ export function Chatbot() {
                         Ask us anything about studying abroad!
                       </div>
                     )}
-                    {visibleMessages.map((m) => (
+                    {visibleMessages.map((msg) => (
                       <div
-                        key={m.id}
-                        className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                        key={msg.id}
+                        className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                       >
                         <div
-                          className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ${m.role === "user"
+                          className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ${
+                            msg.role === "user"
                               ? "bg-primary text-white rounded-br-none"
                               : "bg-white text-gray-800 border border-gray-100 shadow-sm rounded-bl-none"
-                            }`}
+                          }`}
                         >
-                          {m.role === "assistant" ? formatMessageContent(m.content) : m.content}
+                          {msg.role === "assistant" ? formatMessageContent(msg.content) : msg.content}
                         </div>
                       </div>
                     ))}
@@ -597,10 +853,10 @@ export function Chatbot() {
                         <div className="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-lg flex items-center gap-2 border border-red-100">
                           <AlertCircle className="w-4 h-4 shrink-0" />
                           <span>{errorMessage}</span>
-                          {messages[messages.length - 1]?.role === "user" && !isLoading && (
+                          {canRetry && (
                             <button
                               type="button"
-                              onClick={() => void sendConversation(messages)}
+                              onClick={handleRetry}
                               className="underline font-semibold hover:text-red-800 shrink-0"
                             >
                               Retry
@@ -618,16 +874,19 @@ export function Chatbot() {
                       className="flex items-center gap-2 bg-gray-50 rounded-full border border-gray-200 px-2 py-1.5"
                     >
                       <input
+                        ref={chatInputRef}
                         value={input}
                         onChange={handleInputChange}
                         maxLength={1200}
                         placeholder="Type a message..."
+                        aria-label="Type a message"
                         className="flex-1 bg-transparent border-none focus:outline-none text-sm px-2 text-gray-900"
                         disabled={isLoading}
                       />
                       <button
                         type="submit"
                         disabled={!input.trim() || isLoading}
+                        aria-label="Send message"
                         className="bg-primary text-white p-2 rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:hover:bg-primary"
                       >
                         <Send className="w-4 h-4" />
@@ -637,14 +896,14 @@ export function Chatbot() {
                 </>
               )}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       {/* Welcome Hint Bubble */}
       <AnimatePresence>
         {!hasInteracted && !isOpen && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
@@ -654,12 +913,13 @@ export function Chatbot() {
             <span>Hi! I&apos;m Everest Assistant 👋</span>
             {/* Triangle pointer */}
             <div className="absolute right-[-6px] top-1/2 -translate-y-1/2 w-3 h-3 bg-white border-r border-t border-slate-100 rotate-45"></div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       {/* Floating Button */}
-      <motion.button
+      <m.button
+        type="button"
         onClick={() => {
           if (isOpen) flushPendingSummary();
           setIsOpen(!isOpen);
@@ -669,10 +929,11 @@ export function Chatbot() {
         whileTap={{ scale: 0.95 }}
         className="w-16 h-16 bg-accent/20 border border-accent/30 backdrop-blur-sm rounded-full flex items-center justify-center shadow-2xl hover:shadow-xl hover:bg-accent/30 transition-all overflow-hidden"
         aria-label="Toggle Chat"
+        aria-expanded={isOpen}
       >
         <AnimatePresence mode="wait">
           {isOpen ? (
-            <motion.div
+            <m.div
               key="close"
               initial={{ rotate: -90, opacity: 0 }}
               animate={{ rotate: 0, opacity: 1 }}
@@ -682,9 +943,9 @@ export function Chatbot() {
               <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg border border-slate-200 text-slate-800">
                 <X size={24} />
               </div>
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               key="open"
               initial={{ rotate: 90, opacity: 0 }}
               animate={{ rotate: 0, opacity: 1 }}
@@ -693,10 +954,10 @@ export function Chatbot() {
               className="w-full h-full flex items-center justify-center relative"
             >
               <Image src="/logos/aibot.png" alt="Chat with us" fill sizes="64px" className="object-contain" />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
-      </motion.button>
+      </m.button>
     </div>
   );
 }

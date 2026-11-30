@@ -108,15 +108,13 @@ export default function MobileNav({
               </div>
             </div>
           ))}
-          <a
-            href="https://calendly.com/samir-dreamtrip"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/contact"
             onClick={closeMobileMenu}
             className="block py-3 px-4 font-medium text-base rounded-lg text-primary hover:bg-muted"
           >
             Contact
-          </a>
+          </Link>
 
           {/* Mobile ImmiAccount */}
           <a

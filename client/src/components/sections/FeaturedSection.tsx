@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { MapPin, GraduationCap, ArrowRight, Users, Coffee } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -98,9 +99,11 @@ export default function FeaturedSection() {
                 </div>
               </div>
 
-              <Button className="rounded-full w-fit bg-primary text-primary-foreground hover:bg-primary/90 group pl-6 sm:pl-8 pr-4 sm:pr-6 h-11 sm:h-14 text-sm sm:text-lg shadow-md">
-                Explore {activeDest.country !== 'Europe' ? activeDest.country : activeDest.name}
-                <ArrowRight className="w-5 h-5 ml-3 group-hover:translate-x-1.5 transition-transform duration-300" />
+              <Button className="rounded-full w-fit bg-primary text-primary-foreground hover:bg-primary/90 group pl-6 sm:pl-8 pr-4 sm:pr-6 h-11 sm:h-14 text-sm sm:text-lg shadow-md" asChild>
+                <Link href="/universities">
+                  Explore {activeDest.country !== 'Europe' ? activeDest.country : activeDest.name}
+                  <ArrowRight className="w-5 h-5 ml-3 group-hover:translate-x-1.5 transition-transform duration-300" />
+                </Link>
               </Button>
             </div>
 

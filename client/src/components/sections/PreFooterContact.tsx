@@ -2,6 +2,7 @@
 
 import React from "react";
 import { siteConfig } from "@/config/site";
+import { getWhatsAppUrl } from "@/lib/utils";
 import { MapPin, Phone, Mail, Clock, ArrowRight, Globe2 } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import Image from "next/image";
@@ -125,7 +126,7 @@ export default function PreFooterContact() {
 
               <div className="pt-2 w-full space-y-3">
                   <a 
-                    href={`https://wa.me/${siteConfig.contact.phones.main.replace(/[^\d]/g, "")}`}
+                    href={getWhatsAppUrl()}
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3 px-4 rounded-lg transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group"
@@ -185,7 +186,7 @@ export default function PreFooterContact() {
 
                 <div className="mt-8 border-t border-black/5 pt-5 w-full">
                   <a 
-                    href="https://calendly.com/samir-dreamtrip" 
+                    href={siteConfig.links.bookConsultation}
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="w-full bg-[#d4af37] hover:bg-[#c19b2e] text-navy-dark font-bold py-3.5 px-4 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 group"

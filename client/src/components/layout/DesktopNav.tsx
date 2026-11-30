@@ -98,15 +98,13 @@ export default function DesktopNav() {
           <span className={`absolute inset-x-0 bottom-1 h-0.5 transition-transform origin-left bg-primary ${pathname.startsWith("/blog") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}></span>
         </Link>
 
-        <a
-          href="https://calendly.com/samir-dreamtrip"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-4 py-2 font-medium relative group text-primary"
+        <Link
+          href="/contact"
+          className={`px-4 py-2 font-medium relative group ${pathname.startsWith("/contact") ? "text-accent" : "text-primary hover:text-accent"}`}
         >
           Contact
-          <span className="absolute inset-x-0 -bottom-0.5 h-0.5 scale-x-0 group-hover:scale-x-100 transition-transform origin-left bg-primary"></span>
-        </a>
+          <span className={`absolute inset-x-0 bottom-1 h-0.5 transition-transform origin-left bg-primary ${pathname.startsWith("/contact") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}></span>
+        </Link>
       </div>
 
       <div className="hidden lg:flex items-center gap-3 flex-shrink-0">

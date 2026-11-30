@@ -27,6 +27,16 @@ const syncedTranscriptCache = new BoundedTTLCache<string>({
   ttlMs: 15 * 60_000,
 });
 
+// Prevent out-of-order summary requests from overwriting a newer conversation state in Google Sheets
+const latestSyncOrderCache = new BoundedTTLCache<number>({
+  maxEntries: 250,
+  ttlMs: 30 * 60_000,
+});
+
+function buildTokenKey(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex').slice(0, 24);
+}
+
 function buildTranscriptCacheKey(token: string, messages: Array<{ role: string; content: string }>): string {
   return crypto
     .createHash('sha256')
@@ -80,6 +90,16 @@ export async function POST(req: NextRequest) {
       return Response.json({ success: true, summary: cachedSummary, cached: true });
     }
 
+    const tokenKey = buildTokenKey(String(body.leadToken));
+    const syncWeight =
+      sanitizedMessages.length * 10_000 +
+      sanitizedMessages.reduce((acc, m) => acc + m.content.length, 0);
+    const prevWeight = latestSyncOrderCache.get(tokenKey) ?? 0;
+    if (syncWeight < prevWeight) {
+      return Response.json({ success: true, skipped: true });
+    }
+    latestSyncOrderCache.set(tokenKey, syncWeight);
+
     const sheetId = process.env.GOOGLE_CRM_SHEET_ID;
     if (!sheetId) {
       console.error('GOOGLE_CRM_SHEET_ID environment variable is not set');
@@ -97,6 +117,11 @@ export async function POST(req: NextRequest) {
     ]);
 
     if (!summary) {
+      return Response.json({ success: true, skipped: true });
+    }
+
+    // Re-check before writing in case a newer turn started/completed while we were summarizing
+    if ((latestSyncOrderCache.get(tokenKey) ?? 0) > syncWeight) {
       return Response.json({ success: true, skipped: true });
     }
 

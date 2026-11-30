@@ -10,7 +10,14 @@ export const metadata: Metadata = {
   alternates: {
     canonical: getCanonicalUrl("/courses"),
   },
-  keywords: ["study courses Australia", "international student courses", "IT courses Australia", "nursing courses Australia", "engineering courses Australia"],
+  keywords: [
+    "PR pathway courses Australia 2026",
+    "study nursing in Australia AHPRA",
+    "IT cyber security data science courses Australia",
+    "engineering courses Washington Accord Australia",
+    "commercial cookery trade courses TRA Australia",
+    "international student courses Canberra Perth",
+  ],
   openGraph: createOgMetadata({
     title: "Premium Study Pathways | Everest Education",
     description: "Detailed insights into popular courses, top teaching institutions, career outcomes, and migration pathways.",

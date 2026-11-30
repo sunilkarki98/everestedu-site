@@ -1,30 +1,43 @@
-# Everest Education & Visa Services
-> Trusted education & visa consultancy in Australia since 2011.
+# Everest Education & Visa Services (EEVS)
+> Trusted education & visa consultancy in Australia and Nepal since 2011.
 
 ## About
-Everest Education & Visa Services (EEVS) is a family-owned education
-and migration consultancy operating in Australia and Nepal. We help
-students study abroad and migrants achieve PR in Australia.
+Everest Education & Visa Services (EEVS) is a family-owned, student-first education and migration consultancy operating across Australia (Canberra ACT & Perth WA) and Nepal (Kathmandu & Butwal). We help international students study in Australia and globally, and assist migrants with visas, skills assessments, and permanent residency pathways.
 
 ## Services
-- Student Visa (Subclass 500)
-- Skilled Migration (189, 190, 491)
-- Partner Visa
-- Graduate Visa (485)
-- Tax Return Services
-- PTE/IELTS Training
+- Student Visa (Subclass 500 — Genuine Student requirement)
+- Temporary Graduate Visa (Subclass 485 — Post-Higher Education Work & Post-Vocational Education Work)
+- Skilled Migration (Subclass 189, 190 State Nomination, 491 Regional, 191 Regional PR)
+- Skills in Demand Visa (Subclass 482 — Core Skills & Specialist Skills) & Subclass 186 PR Pathway
+- Training Visa (Subclass 407)
+- Partner & Family Visas (Subclass 820/801, 309/100)
+- Administrative Review Tribunal (ART) Visa Appeals
+- Australian Citizenship Applications
+- University & College Admissions (300+ partner institutions, fee waivers, scholarships)
+- PTE Academic & IELTS Preparation, Career & Study Counselling, Professional Year (PY)
+- OSHC & OVHC Health Cover, Student Tax Return & TFN/ABN Services, Skills Assessments (ACS, VETASSESS, TRA, EA, ANMAC, CPA)
+
+## Offices
+- Canberra HQ: Level 1, Suite 7, 2-10 Oatley Court, Belconnen ACT 2617, Australia
+- Perth Office: Perth CBD, Western Australia
+- Kathmandu Office: Baneshwor, Kathmandu, Nepal
+- Butwal Office: Milanchowk, Butwal, Nepal
 
 ## Contact
-- Phone: +61 406 000 815
-- Email: info@eevsgroup.com
-- Address: Level 1, Suite 7, 2-10 Oatley Court, Belconnen ACT 2617
+- Australia Mobile: +61 466 117 512 (0466 117 512)
+- Australia Landline: 02 6179 6307
+- Nepal Phone: +977 9749453158
+- Email: info@eevsgroup.com / everesteduaustralia@gmail.com
 - Website: https://eevsgroup.com
 
 ## Links
-- /about — About our team and mission
-- /migration — Visa & migration services
-- /abroad-study — Study abroad programs
-- /courses — Available courses
-- /blog — Latest visa updates and guides
-- /contact — Get in touch
-- /tax-return — Online tax return form
+- /about — About our team, mission, and accreditations
+- /migration — Visa & migration services (500, 485, 189, 190, 491, 482, 191, 407, 820/801, ART, Citizenship)
+- /abroad-study — University admissions, scholarships, PTE/IELTS, and Professional Year
+- /other-services — OSHC/OVHC, taxation, skill assessments, and business advisory
+- /courses — Study pathways (Health & Nursing, IT, Engineering, Business, Cookery, Trades)
+- /universities — Global partner universities and tuition comparison
+- /blog — Latest Australian visa updates and study guides
+- /success-stories — Student visa and scholarship outcomes
+- /contact — Office locations, maps, and enquiries
+- /tax-return — Online student & individual tax return form

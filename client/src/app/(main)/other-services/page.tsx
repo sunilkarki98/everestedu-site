@@ -1,7 +1,16 @@
 import { Metadata } from "next";
 import { ServiceDetailClient } from "@/components/page-clients/ServiceDetailClient";
 import { otherServices } from "@/data/services";
-import { getCanonicalUrl } from "@/lib/seo";
+import { getCanonicalUrl, getBaseUrl, createOgMetadata, createTwitterMetadata } from "@/lib/seo";
+
+const DEFAULT_OTHER_KEYWORDS = [
+  "OSHC OVHC health insurance Australia",
+  "international student tax return Australia",
+  "DASP superannuation refund Australia",
+  "skill assessment ACS VETASSESS TRA Engineers Australia",
+  "business setup Pty Ltd ABN ASIC Australia",
+  "TFN registration Canberra",
+];
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ service?: string }> }): Promise<Metadata> {
   const resolvedParams = await searchParams;
@@ -9,43 +18,31 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const activeService = otherServices.find(s => s.id === serviceId);
 
   if (activeService) {
+    const title = `${activeService.title} | Support Services | Everest Education`;
+    const description = activeService.overview || activeService.description;
     return {
-      title: `${activeService.title} | Support Services | Everest Education`,
-      description: activeService.overview || activeService.description,
-      keywords: ["OSHC Australia", "international student tax Australia", "skill assessment Australia", "VETASSESS", "business setup Australia", "TFN registration"],
+      title,
+      description,
+      keywords: [...(activeService.seoKeywords || []), ...DEFAULT_OTHER_KEYWORDS],
       alternates: {
         canonical: getCanonicalUrl("/other-services"),
       },
-      openGraph: {
-        title: `${activeService.title} | Additional Support Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-        type: "website",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: `${activeService.title} | Additional Support Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-      },
+      openGraph: createOgMetadata({ title, description, path: "/other-services" }),
+      twitter: createTwitterMetadata({ title, description }),
     };
   }
 
+  const title = "OSHC, Tax Return & Skill Assessments | Everest Education";
+  const description = "Support services for international students and migrants in Australia: OSHC/OVHC health cover, student tax returns & TFN/ABN, skills assessments, and business setup advisory.";
   return {
-    title: "Additional Support Services | Health Insurance, Tax, Skill Assessment | Everest Education",
-    description: "Comprehensive support services for international students and migrants in Australia. OSHC health insurance, taxation & accounting, professional skill assessments, and business setup advisory.",
-    keywords: ["OSHC Australia", "international student tax Australia", "skill assessment Australia", "VETASSESS", "business setup Australia", "TFN registration"],
+    title,
+    description,
+    keywords: DEFAULT_OTHER_KEYWORDS,
     alternates: {
       canonical: getCanonicalUrl("/other-services"),
     },
-    openGraph: {
-      title: "Additional Support Services | Everest Education",
-      description: "Comprehensive support beyond education and migration to ensure your life in Australia is smooth and compliant.",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Additional Support Services | Everest Education",
-      description: "Comprehensive support beyond education and migration to ensure your life in Australia is smooth and compliant.",
-    },
+    openGraph: createOgMetadata({ title, description, path: "/other-services" }),
+    twitter: createTwitterMetadata({ title, description }),
   };
 }
 
@@ -62,7 +59,7 @@ const jsonLd = {
     "provider": {
       "@type": "Organization",
       "name": "Everest Education & Visa Services",
-      "url": "https://eevsgroup.com"
+      "url": getBaseUrl()
     },
     "areaServed": "Australia"
   }))

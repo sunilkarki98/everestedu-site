@@ -43,13 +43,13 @@ export const detailedCourses: CourseData[] = [
     programs: [
       {
         title: "Bachelor of Nursing (Registered Nurse)",
-        description: "The Bachelor of Nursing is one of the most popular and strategically important courses for international students in Australia. This comprehensive three-year program prepares you for registration with the Australian Health Practitioner Regulation Agency (AHPRA) as a Registered Nurse. The curriculum combines rigorous academic study in anatomy, pharmacology, and patient assessment with extensive supervised clinical placements in hospitals, aged care facilities, and community health centres. Nursing remains on Australia's Critical Skills List, meaning graduates face virtually zero unemployment and have a direct pathway to Permanent Residency through skilled migration.",
+        description: "The Bachelor of Nursing is one of the most popular and strategically important courses for international students in Australia. This comprehensive three-year program prepares you for registration with the Australian Health Practitioner Regulation Agency (AHPRA) as a Registered Nurse. The curriculum combines rigorous academic study in anatomy, pharmacology, and patient assessment with extensive supervised clinical placements in hospitals, aged care facilities, and community health centres. Nursing remains in high national workforce demand across Australia, offering strong employment prospects and skilled migration pathways.",
         avgFee: "$35,000 - $40,000 / year",
         duration: "3 Years Full-Time",
         intakes: "February, July",
-        requirements: "IELTS 7.0 (No band less than 7.0) or PTE Academic 65 (No score less than 65). Completion of Year 12 or equivalent with strong results in English and Sciences. Some universities accept foundation or diploma pathways.",
+        requirements: "For AHPRA nursing registration (tests from 23 April 2026): IELTS Academic 7.0 overall (min 7.0 Listening/Reading/Speaking, 6.5 Writing) or test-centre PTE Academic 63 overall (L 58, R 59, W 60, S 76); university entry thresholds may vary (often IELTS 7.0 / PTE 65). Completion of Year 12 or equivalent with strong results in English and Sciences.",
         outcomes: "Registered Nurse (Hospitals, Aged Care, Community Health), Clinical Nurse Specialist, Nurse Educator, Midwifery Pathway.",
-        stats: { label: "PR Demand", value: "Critical Shortage — Priority List" }
+        stats: { label: "PR Demand", value: "High Demand — Priority Healthcare Sector" }
       },
       {
         title: "Master of Public Health",
@@ -98,8 +98,8 @@ export const detailedCourses: CourseData[] = [
     icon: Monitor,
     image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=2070&auto=format&fit=crop",
     description: "The tech industry is booming globally. From cybersecurity to artificial intelligence, studying IT equips you with future-proof skills that are in critical shortage worldwide.",
-    longDescription: "Information Technology is the backbone of the modern global economy, and Australia has positioned itself as a regional leader in cybersecurity, artificial intelligence, and cloud computing. International students who pursue IT qualifications in Australia benefit from industry-integrated curricula developed in partnership with tech giants like Microsoft, Google, and AWS. With IT occupations consistently appearing on Australia's Critical Skills List, graduates enjoy exceptional employment rates, competitive starting salaries exceeding $100,000 AUD, and clear pathways to Permanent Residency. Whether you are starting fresh or pivoting from another career, Australian IT programs offer flexible entry points from Diplomas through to Masters degrees — many of which do not require a prior IT background.",
-    seoKeywords: ["study IT in Australia", "cyber security courses Australia", "software engineering degree", "data science masters Australia", "ACS skill assessment"],
+    longDescription: "Information Technology is the backbone of the modern global economy, and Australia has positioned itself as a regional leader in cybersecurity, artificial intelligence, and cloud computing. International students who pursue IT qualifications in Australia benefit from industry-integrated curricula developed in partnership with major technology firms. With key IT occupations listed on Australia's skilled occupation lists (MLTSSL / CSOL), graduates enjoy strong employment prospects and skilled migration pathways assessed by the Australian Computer Society (ACS). Whether you are starting fresh or pivoting from another career, Australian IT programs offer flexible entry points from Diplomas through to Masters degrees — many of which do not require a prior IT background.",
+    seoKeywords: ["study IT in Australia", "cyber security courses Australia", "software engineering degree", "data science masters Australia", "ACS skill assessment 2026", "IT courses Canberra Melbourne Sydney"],
     tagline: "Lead the future with tech, data & innovation.",
     programs: [
       {
@@ -114,17 +114,17 @@ export const detailedCourses: CourseData[] = [
       },
       {
         title: "Bachelor of Cyber Security",
-        description: "With cyber attacks costing the global economy over $10 trillion annually, cybersecurity professionals are in unprecedented demand. The Bachelor of Cyber Security teaches you to defend networks, systems, and data from sophisticated digital threats. The curriculum covers network security, ethical hacking, digital forensics, cryptography, and incident response. Many Australian programs include mandatory industry placements with government agencies, banks, and tech firms. Graduates face near-zero unemployment rates and can expect lucrative starting salaries, making this one of the most strategically valuable degrees for international students seeking both employment and migration outcomes.",
+        description: "With cyber attacks posing growing risks to businesses and governments worldwide, cybersecurity professionals are in strong demand. The Bachelor of Cyber Security teaches you to defend networks, systems, and data from sophisticated digital threats. The curriculum covers network security, ethical hacking, digital forensics, cryptography, and incident response. Many Australian programs include industry placements with government agencies, banks, and tech firms, supporting strong post-study career and skilled migration outcomes.",
         avgFee: "$34,000 - $42,000 / year",
         duration: "3 Years Full-Time",
         intakes: "February, July, November",
         requirements: "IELTS 6.0 - 6.5 (No band less than 6.0) or PTE Academic 50-58. Year 12 completion or equivalent. No prior IT experience required.",
         outcomes: "Cyber Security Analyst, Penetration Tester, Security Consultant, SOC Analyst, Digital Forensics Investigator.",
-        stats: { label: "Job Placement", value: "Near-Zero Unemployment" }
+        stats: { label: "Job Placement", value: "Strong Industry Demand" }
       },
       {
         title: "Bachelor of Software Engineering",
-        description: "The Bachelor of Software Engineering focuses on the systematic design, development, testing, and maintenance of large-scale software systems. You will learn modern programming languages (Python, Java, C++), algorithms, data structures, and agile development methodologies. Australian programs are professionally accredited by Engineers Australia under the Washington Accord, meaning your degree is recognised in over 20 countries worldwide. The program typically includes a mandatory industry placement in Year 3 or 4, giving you real-world experience before graduation. Software Engineers are consistently among the highest-demand occupations globally.",
+        description: "The Bachelor of Software Engineering focuses on the systematic design, development, testing, and maintenance of large-scale software systems. You will learn modern programming languages (Python, Java, C++), algorithms, data structures, and agile development methodologies. Depending on the degree structure, Australian software engineering programs are accredited by the Australian Computer Society (ACS) and/or Engineers Australia under the Washington Accord (for BE Honours programs), providing global professional recognition and clear skills assessment pathways.",
         avgFee: "$35,000 - $45,000 / year",
         duration: "4 Years Full-Time (with Honours)",
         intakes: "February, July",
@@ -159,7 +159,7 @@ export const detailedCourses: CourseData[] = [
     icon: HardHat,
     image: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=2070&auto=format&fit=crop",
     description: "Engineering degrees in our partner countries are globally accredited. Massive infrastructure and renewable energy projects constantly demand qualified engineers across all major disciplines.",
-    longDescription: "Engineering is one of the most respected and highest-paid professions worldwide, and Australia offers some of the best engineering education available. Australian engineering programs are accredited under the Washington Accord through Engineers Australia, meaning your qualification is recognised in over 20 countries including the USA, UK, Canada, and New Zealand. Australia's booming infrastructure sector — driven by billions of dollars in road, rail, renewable energy, and mining projects — creates persistent demand for civil, mechanical, electrical, and environmental engineers. International graduates benefit from generous post-study work visas (up to 6 years in regional areas) and multiple Permanent Residency pathways, as engineering occupations consistently appear on Australia's Skilled Occupation List.",
+    longDescription: "Engineering is one of the most respected and highest-paid professions worldwide, and Australia offers some of the best engineering education available. Australian engineering programs are accredited under the Washington Accord through Engineers Australia, meaning your qualification is recognised in over 20 countries including the USA, UK, Canada, and New Zealand. Australia's infrastructure sector — driven by major transport, renewable energy, and mining projects — creates persistent demand for civil, mechanical, electrical, and environmental engineers. International graduates benefit from Post-Higher Education Work visas (up to 3–4 years with eligible regional extensions for Bachelor/Master coursework, or up to 5 years for research/PhD) and strong skilled migration pathways.",
     seoKeywords: ["study engineering in Australia", "civil engineering degree", "mechanical engineering masters", "Engineers Australia skill assessment", "engineering PR pathways"],
     tagline: "Design, build and solve real-world challenges.",
     programs: [
@@ -342,43 +342,43 @@ export const detailedCourses: CourseData[] = [
     icon: Wrench,
     image: "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?q=80&w=2070&auto=format&fit=crop",
     description: "Trade professions are highly respected and well-paid. Due to massive skill shortages globally, studying a trade offers one of the most direct and reliable pathways to permanent residency.",
-    longDescription: "Australia is experiencing a critical and growing shortage of skilled tradespeople across construction, automotive, electrical, and plumbing sectors. Trade qualifications (Certificate III and IV) are among the most affordable study options for international students and offer some of the fastest and most reliable pathways to Permanent Residency. Skilled tradespeople in Australia earn competitive salaries — often exceeding those of university graduates — with electricians, plumbers, and carpenters regularly earning over $80,000–$120,000 AUD per year. Trade courses are delivered through hands-on, workshop-based training at TAFEs and registered training organisations (RTOs), with mandatory industry placements that provide real Australian work experience. Many trade occupations appear on Australia's Priority Migration Skilled Occupation List, meaning graduates receive priority processing for skilled migration visas.",
-    seoKeywords: ["trade courses Australia", "carpentry courses for international students", "automotive mechanic courses", "plumbing courses Australia", "TRA skill assessment"],
+    longDescription: "Australia is experiencing a sustained shortage of qualified tradespeople across construction, automotive, electrical, and plumbing sectors. Trade qualifications (Certificate III and IV) are among the most affordable study options for international students and offer structured pathways toward Permanent Residency through Trades Recognition Australia (TRA) skills assessments and the Job Ready Program (JRP). Qualified tradespeople in Australia earn competitive wages—with experienced electricians, plumbers, and carpenters regularly earning $80,000–$120,000+ AUD per year. Trade courses are delivered through hands-on, workshop-based training at TAFEs and registered training organisations (RTOs) with practical workplace components, and many trade occupations remain listed on Australia's MLTSSL and Core Skills Occupation List (CSOL).",
+    seoKeywords: ["trade courses Australia PR pathway", "carpentry courses for international students", "automotive mechanic courses Australia", "plumbing courses Australia", "TRA Job Ready Program JRP"],
     tagline: "Hands-on skills for high-demand careers.",
     programs: [
       {
         title: "Certificate III in Carpentry",
-        description: "The Certificate III in Carpentry teaches the practical skills of residential and commercial building construction. You will learn framing, formwork, roofing, flooring, and finishing to Australian building standards. This is a highly physical and rewarding trade that is currently listed as a critical priority on Australia's Skilled Occupation List. Carpentry programs include extensive workshop training and mandatory on-site industry placements. Qualified carpenters in Australia earn excellent wages and have near-guaranteed employment prospects due to the ongoing construction boom driven by population growth and infrastructure spending.",
+        description: "The Certificate III in Carpentry teaches the practical skills of residential and commercial building construction. You will learn framing, formwork, roofing, flooring, and finishing to Australian building standards. Carpentry remains in strong demand on Australia's skilled occupation lists (MLTSSL / CSOL) due to ongoing residential and infrastructure construction. Programs combine workshop training with practical industry experience.",
         avgFee: "$14,000 - $18,000 / year",
         duration: "2 Years Full-Time",
         intakes: "Monthly or Quarterly",
-        requirements: "IELTS 5.5 (No band less than 5.0) or PTE Academic 42. Year 11 equivalent. Physical fitness for construction environments.",
+        requirements: "IELTS 5.5 (No band less than 5.0) or PTE Academic 42 (or equivalent ELICOS package). Year 11 equivalent. Physical fitness for construction environments.",
         outcomes: "Qualified Carpenter, Formworker, Builder, Construction Supervisor, Self-Employed Contractor.",
-        stats: { label: "Skill Shortage", value: "Critical Priority — Fast PR" }
+        stats: { label: "Skill Shortage", value: "High Demand — MLTSSL & CSOL" }
       },
       {
         title: "Certificate III in Light Vehicle Mechanical Technology",
-        description: "The Certificate III in Light Vehicle Mechanical Technology trains you to diagnose, repair, and service modern motor vehicles. The program covers both traditional mechanical systems (engines, transmissions, brakes) and modern computer-controlled vehicle systems (OBD diagnostics, electronic fuel injection, hybrid/EV components). Automotive mechanics are in consistent demand across Australia, and the transition to electric vehicles is creating entirely new specialisation opportunities. Graduates enjoy near-100% employment rates and the option to work for dealerships, independent workshops, or start their own automotive business.",
+        description: "The Certificate III in Light Vehicle Mechanical Technology trains you to diagnose, repair, and service modern motor vehicles. The program covers both traditional mechanical systems (engines, transmissions, brakes) and modern computer-controlled vehicle systems (OBD diagnostics, electronic fuel injection, hybrid/EV components). Motor mechanics remain in steady demand across Australia, including growing opportunities in hybrid and electric vehicle servicing.",
         avgFee: "$12,000 - $16,000 / year",
         duration: "2 Years Full-Time",
         intakes: "Quarterly",
-        requirements: "IELTS 5.5 (No band less than 5.0) or PTE Academic 42. Year 11 equivalent. Interest in automotive technology.",
+        requirements: "IELTS 5.5 (No band less than 5.0) or PTE Academic 42 (or equivalent ELICOS package). Year 11 equivalent. Interest in automotive technology.",
         outcomes: "Automotive Mechanic, Diagnostic Technician, Workshop Manager, Fleet Maintenance Coordinator, Self-Employed Mechanic.",
-        stats: { label: "Employment Rate", value: "Near 100% — Guaranteed Work" }
+        stats: { label: "Employment Demand", value: "Strong Demand — Auto & EV Sector" }
       },
       {
         title: "Certificate III in Electrotechnology Electrician",
-        description: "The Certificate III in Electrotechnology Electrician is one of the most technically demanding and highest-paying trade qualifications in Australia. You will learn electrical wiring, circuit design, safety testing, and compliance with Australian Standards (AS/NZS 3000). This trade is essential for modern infrastructure, renewable energy installations (solar panels, battery systems), and smart building technology. Licensed electricians consistently earn among the highest wages in the trades sector, and the occupation is listed on Australia's Priority Migration Skilled Occupation List with fast-track processing for skilled migration.",
+        description: "The Certificate III in Electrotechnology Electrician is one of the most technically demanding and highest-paying trade qualifications in Australia. You will learn electrical wiring, circuit design, safety testing, and compliance with Australian Standards (AS/NZS 3000). This trade is essential for modern infrastructure, renewable energy installations (solar panels, battery systems), and smart building technology, and remains listed on Australia's skilled occupation lists (MLTSSL / CSOL) with licensing requirements varying by state.",
         avgFee: "$15,000 - $20,000 / year",
         duration: "2 Years Full-Time",
         intakes: "February, July",
         requirements: "IELTS 5.5 (No band less than 5.0) or PTE Academic 42. Strong basic Mathematics. Colour vision test may be required.",
         outcomes: "Licensed Electrician, Solar Installation Technician, Industrial Electrician, Electrical Contractor, Building Services Technician.",
-        stats: { label: "Income Potential", value: "Highest in Trades — $100k+" }
+        stats: { label: "Income Potential", value: "High Earning Potential — $100k+" }
       },
       {
         title: "Certificate III in Plumbing",
-        description: "The Certificate III in Plumbing teaches vital sanitation, drainage, water supply, gas fitting, and roofing skills. Plumbers are consistently among the highest-paid and most in-demand trades professionals in Australia, with experienced plumbers regularly earning over $100,000 AUD per year. The program combines classroom theory with hands-on practical training in plumbing workshops and real construction sites. Plumbing is listed on Australia's Priority Migration Skilled Occupation List, and graduates have excellent prospects for both employment and Permanent Residency. Many qualified plumbers go on to start their own successful businesses.",
+        description: "The Certificate III in Plumbing teaches vital sanitation, drainage, water supply, gas fitting, and roofing skills. Experienced licensed plumbers are consistently among the highest-paid trades professionals in Australia. The program combines classroom theory with hands-on practical training in plumbing workshops and real construction sites, and plumbing occupations remain listed on Australia's MLTSSL and CSOL skilled occupation lists.",
         avgFee: "$14,000 - $19,000 / year",
         duration: "2 Years Full-Time",
         intakes: "Quarterly",

@@ -207,7 +207,11 @@ export interface SanitizedChatMessage {
 }
 
 /**
- * Validates and bounds incoming chat message arrays across AI routes.
+ * Validates, bounds, and normalizes incoming chat message arrays across AI routes.
+ * - Keeps at most the latest `maxMessages` entries.
+ * - Strips any leading assistant greeting before the first user turn (so single-turn
+ *   caching works and strict user-first chat templates do not reject the request).
+ * - Merges consecutive same-role turns so user/assistant roles strictly alternate.
  */
 export function sanitizeChatMessages(
   rawMessages: unknown,
@@ -218,7 +222,7 @@ export function sanitizeChatMessages(
   const maxMessages = options.maxMessages ?? 6;
   const maxCharsPerMessage = options.maxCharsPerMessage ?? 1200;
 
-  const cleaned: SanitizedChatMessage[] = [];
+  const parsed: SanitizedChatMessage[] = [];
   for (const item of rawMessages.slice(-maxMessages)) {
     if (!item || typeof item !== 'object') continue;
     const record = item as { role?: unknown; content?: unknown };
@@ -228,14 +232,25 @@ export function sanitizeChatMessages(
     const trimmed = record.content.trim().slice(0, maxCharsPerMessage);
     if (!trimmed) continue;
 
-    cleaned.push({ role: record.role, content: trimmed });
+    parsed.push({ role: record.role, content: trimmed });
   }
 
-  if (cleaned.length === 0 || !cleaned.some((m) => m.role === 'user')) {
+  const firstUserIdx = parsed.findIndex((m) => m.role === 'user');
+  if (firstUserIdx === -1) {
     return null;
   }
 
-  return cleaned;
+  const cleaned: SanitizedChatMessage[] = [];
+  for (const msg of parsed.slice(firstUserIdx)) {
+    const prev = cleaned[cleaned.length - 1];
+    if (prev && prev.role === msg.role) {
+      prev.content = `${prev.content}\n\n${msg.content}`.slice(0, maxCharsPerMessage);
+    } else {
+      cleaned.push({ role: msg.role, content: msg.content });
+    }
+  }
+
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 interface CacheEntry<V> {

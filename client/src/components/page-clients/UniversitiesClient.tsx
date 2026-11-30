@@ -11,6 +11,7 @@ import { MapPin, Trophy, Banknote, Calendar, BookOpen, ExternalLink, ArrowRight 
 import { universities } from "@/data/universities";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
+import { siteConfig } from "@/config/site";
 
 const getFlagEmoji = (country: string) => {
   if (!country) return '🎓';
@@ -215,7 +216,7 @@ export function UniversitiesClient() {
             </div>
             <div className="relative z-10 md:w-1/3 flex justify-end w-full">
               <Link
-                href="https://calendly.com/samir-dreamtrip"
+                href={siteConfig.links.bookConsultation}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent text-primary font-bold px-8 py-4 rounded-xl hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] hover:-translate-y-1 transition-all"

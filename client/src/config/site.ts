@@ -44,7 +44,8 @@ export const siteConfig = {
   },
 
   links: {
-    bookConsultation: "https://calendly.com/samir-dreamtrip",
+    bookConsultation:
+      process.env.NEXT_PUBLIC_CALENDLY_URL?.trim() || "https://calendly.com/samir-dreamtrip",
   },
 
   stats: {

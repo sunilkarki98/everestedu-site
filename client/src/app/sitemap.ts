@@ -1,9 +1,10 @@
 import { MetadataRoute } from 'next';
 import { detailedCourses } from '@/data/courses';
 import { blogPosts } from '@/data/blog';
+import { getBaseUrl } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://eevsgroup.com';
+  const baseUrl = getBaseUrl();
 
   // Core static pages
   const staticPages = [

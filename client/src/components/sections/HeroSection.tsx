@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/layout/Container";
 import { heroDestinations as destinations, trustStats } from "@/data/home";
+import { siteConfig } from "@/config/site";
 
 export default function HeroSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -69,7 +70,7 @@ export default function HeroSection() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-lg hover:bg-white/20 transition-colors cursor-default">
               <span className="text-lg leading-none">🏆</span>
-              <span className="text-ui-small font-bold text-white tracking-wide uppercase">The Most Trusted Agency</span>
+              <span className="text-ui-small font-bold text-white tracking-wide uppercase">Trusted Since 2011</span>
             </div>
 
             <a
@@ -155,7 +156,7 @@ export default function HeroSection() {
               asChild
             >
               <a
-                href="https://calendly.com/samir-dreamtrip"
+                href={siteConfig.links.bookConsultation}
                 target="_blank"
                 rel="noopener noreferrer"
               >

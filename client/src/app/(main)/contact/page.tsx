@@ -8,7 +8,13 @@ import { contactFaqs } from "@/data/faqs";
 export const metadata: Metadata = {
   title: "Contact Us | Everest Education & Visa Services",
   description: "Get in touch with Everest Education & Visa Services. We are here to help you with your study and migration needs.",
-  keywords: ["contact Everest Education", "education consultancy near me", "migration agent Belconnen", "study in Australia contact"],
+  keywords: [
+    "contact Everest Education",
+    "migration agent Belconnen ACT",
+    "education consultancy Canberra",
+    "education agent Perth WA",
+    "Australia consultancy Kathmandu Butwal",
+  ],
   alternates: {
     canonical: getCanonicalUrl("/contact"),
   },
@@ -35,7 +41,7 @@ export default function ContactPage() {
       "@type": "LocalBusiness",
       "name": "Everest Education & Visa Services",
       "url": baseUrl,
-      "telephone": "+61 406 000 815",
+      "telephone": "+61 466 117 512",
       "email": "info@eevsgroup.com",
       "address": {
         "@type": "PostalAddress",

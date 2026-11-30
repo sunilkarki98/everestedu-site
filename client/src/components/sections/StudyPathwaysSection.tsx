@@ -9,6 +9,7 @@ import { detailedCourses } from "@/data/courses";
 import { Section } from "@/components/layout/Section";
 import { universities } from "@/data/universities";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { siteConfig } from "@/config/site";
 
 const getFlagEmoji = (country: string) => {
   if (!country) return '🎓';
@@ -121,7 +122,7 @@ export default function StudyPathwaysSection() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
               <h3 className="text-ui-card-title text-primary">Study at Our <span className="text-accent">300+</span> Global Partner Institutions</h3>
               <div className="flex items-center gap-4">
-                <Link href="/about" className="hidden md:flex items-center gap-2 text-ui-small font-semibold text-muted-foreground hover:text-accent transition-colors">
+                <Link href="/universities" className="hidden md:flex items-center gap-2 text-ui-small font-semibold text-muted-foreground hover:text-accent transition-colors">
                   View All Partners <ArrowRight size={16} />
                 </Link>
                 <div className="flex items-center gap-2">
@@ -167,7 +168,7 @@ export default function StudyPathwaysSection() {
               ))}
 
               {/* "And 300+ More" Card */}
-              <Link href="/about" className="snap-start shrink-0 w-[280px] flex items-center gap-4 p-4 rounded-xl border-2 border-dashed border-surface-border bg-transparent hover:bg-surface hover:border-accent/40 transition-all duration-300 group">
+              <Link href="/universities" className="snap-start shrink-0 w-[280px] flex items-center gap-4 p-4 rounded-xl border-2 border-dashed border-surface-border bg-transparent hover:bg-surface hover:border-accent/40 transition-all duration-300 group">
                 <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-accent group-hover:bg-accent/10 transition-colors">
                   <ArrowRight size={24} />
                 </div>
@@ -195,7 +196,7 @@ export default function StudyPathwaysSection() {
             </div>
 
             <a
-              href="https://calendly.com/samir-dreamtrip"
+              href={siteConfig.links.bookConsultation}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 bg-accent text-primary font-bold px-8 py-3.5 rounded-xl hover:shadow-lg hover:shadow-accent/20 hover:-translate-y-0.5 transition-all relative z-10"

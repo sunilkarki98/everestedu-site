@@ -9,11 +9,11 @@ import { FaqItem } from "@/components/sections/FaqSection";
 export const aboutFaqs: FaqItem[] = [
   {
     q: "When was Everest Education & Visa Services founded?",
-    a: "We were founded in 2011 and have been helping students and migrants navigate the Australian education and visa system for over a decade.",
+    a: "We were founded in 2011 and have been helping students and migrants navigate the Australian education and visa system for 15+ years.",
   },
   {
     q: "Is Everest Education a registered migration agency?",
-    a: "Yes. We operate with Registered Migration Agents (MARN certified) who are qualified to provide professional immigration advice and visa lodgement services in Australia.",
+    a: "Yes. We work with Registered Migration Agents (registered with OMARA) who are qualified to provide Australian immigration advice and visa lodgement services.",
   },
   {
     q: "What countries do you help students migrate from?",
@@ -32,7 +32,7 @@ export const aboutFaqs: FaqItem[] = [
 export const contactFaqs: FaqItem[] = [
   {
     q: "How quickly will I get a response after contacting you?",
-    a: "We aim to respond to all enquiries within 24 business hours. For urgent matters, call us directly at +61 406 000 815.",
+    a: "We aim to respond to all enquiries within 24 business hours. For urgent matters, call us directly at +61 466 117 512.",
   },
   {
     q: "Do you charge for the initial consultation?",
@@ -40,7 +40,7 @@ export const contactFaqs: FaqItem[] = [
   },
   {
     q: "What are your office hours?",
-    a: "Our Belconnen (ACT) office is open Monday to Friday, 9:00 AM to 5:00 PM AEST. We also accommodate after-hours appointments by arrangement.",
+    a: "Our Belconnen (Canberra ACT) office is open Monday to Friday, 9:00 AM to 5:00 PM Canberra time (AEST/AEDT). We also accommodate after-hours appointments by arrangement.",
   },
   {
     q: "Can I book a consultation online?",
@@ -48,7 +48,7 @@ export const contactFaqs: FaqItem[] = [
   },
   {
     q: "Where is your office located?",
-    a: "Our main office is at Level 1, Suite 7, 2-10 Oatley Court, Belconnen ACT 2617, Australia. We also have a representative office in Kathmandu, Nepal.",
+    a: "Our head office is at Level 1, Suite 7, 2-10 Oatley Court, Belconnen ACT 2617, Australia, with an Australian branch in Perth WA and offices in Kathmandu and Butwal, Nepal.",
   },
 ];
 

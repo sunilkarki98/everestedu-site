@@ -1,7 +1,16 @@
 import { Metadata } from "next";
 import { ServiceDetailClient } from "@/components/page-clients/ServiceDetailClient";
 import { studyServices } from "@/data/services";
-import { getCanonicalUrl } from "@/lib/seo";
+import { getCanonicalUrl, getBaseUrl, createOgMetadata, createTwitterMetadata } from "@/lib/seo";
+
+const DEFAULT_STUDY_KEYWORDS = [
+  "study abroad Australia",
+  "university admissions Australia fee waiver",
+  "international student scholarships Australia 2026",
+  "PTE Academic preparation classes",
+  "IELTS preparation Canberra Kathmandu",
+  "Professional Year program IT Engineering Accounting",
+];
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ service?: string }> }): Promise<Metadata> {
   const resolvedParams = await searchParams;
@@ -9,43 +18,31 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const activeService = studyServices.find(s => s.id === serviceId);
 
   if (activeService) {
+    const title = `${activeService.title} | Study Abroad | Everest Education`;
+    const description = activeService.overview || activeService.description;
     return {
-      title: `${activeService.title} | Abroad Study Services Australia | Everest Education`,
-      description: activeService.overview || activeService.description,
-      keywords: ["study abroad Australia", "university admissions Australia", "scholarship Australia international students", "PTE preparation", "IELTS coaching", "professional year program Australia"],
+      title,
+      description,
+      keywords: [...(activeService.seoKeywords || []), ...DEFAULT_STUDY_KEYWORDS],
       alternates: {
         canonical: getCanonicalUrl("/abroad-study"),
       },
-      openGraph: {
-        title: `${activeService.title} | Abroad Study Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-        type: "website",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: `${activeService.title} | Abroad Study Services | Everest Education`,
-        description: activeService.overview || activeService.description,
-      },
+      openGraph: createOgMetadata({ title, description, path: "/abroad-study" }),
+      twitter: createTwitterMetadata({ title, description }),
     };
   }
 
+  const title = "Study Abroad, Admissions & PTE/IELTS | Everest Education";
+  const description = "Free university and college admissions, scholarship guidance, career counselling, PTE & IELTS preparation, and Professional Year programs in Australia.";
   return {
-    title: "Abroad Study Services Australia | University Admissions, Scholarships & PTE/IELTS | Everest Education",
-    description: "Comprehensive study abroad services for international students. Free university admissions, scholarship assistance, career counselling, PTE & IELTS preparation, and Professional Year programs in Australia.",
-    keywords: ["study abroad Australia", "university admissions Australia", "scholarship Australia international students", "PTE preparation", "IELTS coaching", "professional year program Australia"],
+    title,
+    description,
+    keywords: DEFAULT_STUDY_KEYWORDS,
     alternates: {
       canonical: getCanonicalUrl("/abroad-study"),
     },
-    openGraph: {
-      title: "Abroad Study Services | Everest Education",
-      description: "Comprehensive education counseling and university admission services for international students.",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Abroad Study Services | Everest Education",
-      description: "Comprehensive education counseling and university admission services for international students.",
-    },
+    openGraph: createOgMetadata({ title, description, path: "/abroad-study" }),
+    twitter: createTwitterMetadata({ title, description }),
   };
 }
 
@@ -62,7 +59,7 @@ const jsonLd = {
     "provider": {
       "@type": "Organization",
       "name": "Everest Education & Visa Services",
-      "url": "https://eevsgroup.com"
+      "url": getBaseUrl()
     },
     "areaServed": "Australia"
   }))

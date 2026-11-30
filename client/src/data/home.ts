@@ -84,7 +84,7 @@ export const featuredDestinations = [
   {
     name: "Toronto",
     country: "Canada",
-    universities: "University of Toronto, Ryerson, York",
+    universities: "University of Toronto, Toronto Metropolitan University (TMU), York",
     costOfLiving: "CAD $2,000 – $2,800/mo",
     opportunities: "Tech, finance & healthcare.",
     image: "/images/destinations/toronto.jpg",
@@ -164,57 +164,18 @@ export const futureBranches = [
 ];
 
 export const associatedUniversities = [
-  { name: "University of Sydney", location: "🇦🇺 Sydney, AU", ranking: "Top 20" },
-  { name: "University of Toronto", location: "🇨🇦 Toronto, CA", ranking: "Top 25" },
-  { name: "University College London", location: "🇬🇧 London, UK", ranking: "Top 10" },
-  { name: "University of Auckland", location: "🇳🇿 Auckland, NZ", ranking: "Top 70" },
-  { name: "University of Melbourne", location: "🇦🇺 Melbourne, AU", ranking: "Top 15" },
-  { name: "King's College London", location: "🇬🇧 London, UK", ranking: "Top 40" },
-];
-
-export const latestArticles = [
-  {
-    id: 1,
-    title: "Understanding the Latest Student Visa Changes in 2026",
-    date: "Jun 2026",
-    description:
-      "Important updates to student visa requirements, including the new Genuine Student (GS) requirements.",
-    href: "/blog/latest-student-visa-changes-2026",
-    tag: "Visa Update",
-    accent: "from-blue-500 to-indigo-600",
-    accentLight: "bg-blue-50 text-blue-700",
-    featured: true,
-  },
-  {
-    id: 2,
-    title: "Top Regional PR Pathways in Australia",
-    date: "Jun 2026",
-    description:
-      "Discover how studying in designated regional areas can boost your migration points and open exclusive PR pathways.",
-    href: "/blog/top-regional-pr-pathways",
-    tag: "Migration",
-    accent: "from-accent to-[var(--color-gold-dark)]",
-    accentLight: "bg-accent/10 text-accent-text",
-    featured: false,
-  },
-  {
-    id: 3,
-    title: "A Complete Guide to Studying Nursing in Australia",
-    date: "Jun 2026",
-    description:
-      "Learn about the entry requirements, costs, and the direct path to PR for international nursing students.",
-    href: "/blog/nursing-in-australia",
-    tag: "Study Guide",
-    accent: "from-emerald-400 to-teal-600",
-    accentLight: "bg-emerald-50 text-emerald-700",
-    featured: false,
-  },
+  { name: "University of Sydney", location: "🇦🇺 Sydney, AU", ranking: "QS #25" },
+  { name: "University of Toronto", location: "🇨🇦 Toronto, CA", ranking: "QS #29" },
+  { name: "University College London", location: "🇬🇧 London, UK", ranking: "QS #9" },
+  { name: "University of Auckland", location: "🇳🇿 Auckland, NZ", ranking: "QS #65" },
+  { name: "University of Melbourne", location: "🇦🇺 Melbourne, AU", ranking: "QS #19" },
+  { name: "King's College London", location: "🇬🇧 London, UK", ranking: "QS #31" },
 ];
 
 export const teamMembers = [
   {
     name: "Ashok Basnet",
-    phone: "+61 406 000 815",
+    phone: "+61 466 117 512",
     role: "Founder & Director",
     description:
       "Ashok is the visionary founder of Everest Education & Visa Services, dedicated to empowering students and migrants to achieve their dreams in Australia.",
@@ -222,7 +183,7 @@ export const teamMembers = [
   },
   {
     name: "Sika Sharma",
-    phone: "+61 406 000 815",
+    phone: "+61 466 117 512",
     role: "Senior Education Counselor",
     description:
       "Sika has 10+ years of experience in international education consultancy and student university placements.",
@@ -230,7 +191,7 @@ export const teamMembers = [
   },
   {
     name: "Shikshya Gurung",
-    phone: "+61 406 000 815",
+    phone: "+61 466 117 512",
     role: "Visa & Admissions Expert",
     description:
       "Shikshya specializes in Australian student visas and has helped thousands of students achieve their dreams of studying abroad.",
@@ -238,7 +199,7 @@ export const teamMembers = [
   },
   {
     name: "Alisha Karki",
-    phone: "+61 406 000 815",
+    phone: "+61 466 117 512",
     role: "PTE/IELTS Trainer",
     description:
       "Alisha is an expert in English language training and ensures students are fully prepared for university entry requirements.",

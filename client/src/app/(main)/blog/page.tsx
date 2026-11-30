@@ -1,31 +1,39 @@
 import { Metadata } from "next";
 import { blogPosts } from "@/data/blog";
 import BlogPageClient from "@/components/page-clients/BlogPageClient";
-import { getCanonicalUrl } from "@/lib/seo";
+import { getCanonicalUrl, getBaseUrl, createOgMetadata, createTwitterMetadata } from "@/lib/seo";
+
+const blogTitle = "Australian Visa News & Study Guides | Everest Education";
+const blogDesc =
+  "Stay informed with the latest 2026 updates on Australian student visas (Subclass 500), regional PR pathways (190, 491, 191), and AHPRA nursing registration.";
 
 export const metadata: Metadata = {
-  title: "Latest News & Migration Updates | Everest Education",
-  description:
-    "Stay informed with the latest updates on Australian student visas, skilled migration, PR pathways, and university scholarships.",
+  title: blogTitle,
+  description: blogDesc,
   alternates: {
     canonical: getCanonicalUrl("/blog"),
   },
   keywords: [
-    "Australia immigration news",
-    "Student visa updates",
-    "PR pathway tips",
-    "Study abroad blog",
-    "Migration news Australia",
+    "Australia immigration news 2026",
+    "Student visa Subclass 500 updates",
+    "Regional PR pathway Australia",
+    "AHPRA nursing English requirements",
+    "Canberra ACT migration news",
   ],
-  openGraph: {
-    title: "Blog & Insights | Everest Education & Visa Services",
-    description:
-      "Expert insights on Australian immigration, education, and visa pathways.",
-    type: "website",
-  },
+  openGraph: createOgMetadata({
+    title: blogTitle,
+    description: blogDesc,
+    path: "/blog",
+  }),
+  twitter: createTwitterMetadata({
+    title: blogTitle,
+    description: blogDesc,
+  }),
 };
 
 export default function BlogPage() {
+  const baseUrl = getBaseUrl();
+
   // JSON-LD structured data for the Blog page
   const jsonLd = {
     "@context": "https://schema.org",
@@ -46,7 +54,7 @@ export default function BlogPage() {
         "@type": "Organization",
         name: post.author,
       },
-      url: `https://eevsgroup.com/blog/${post.id}`,
+      url: `${baseUrl}/blog/${post.id}`,
     })),
   };
 

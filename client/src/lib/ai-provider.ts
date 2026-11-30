@@ -233,12 +233,25 @@ function resolveSingleCandidate(options: {
   }
 
   // 4. Third-party gateway model IDs (e.g. meta/llama-3.1-8b-instruct, anthropic/claude-3.5-haiku, google/gemini-2.5-flash)
+  // Optional explicit disambiguation prefixes: "openrouter:<model>" or "nvidia:<model>"
+  const hasExplicitOpenRouterPrefix = modelId.startsWith('openrouter:');
+  const hasExplicitNvidiaPrefix = modelId.startsWith('nvidia:');
+  const gatewayModelId = hasExplicitOpenRouterPrefix
+    ? modelId.slice('openrouter:'.length).trim()
+    : hasExplicitNvidiaPrefix
+      ? modelId.slice('nvidia:'.length).trim()
+      : modelId;
+
+  if (!gatewayModelId) {
+    return { reason: `Empty model identifier after prefix in ${modelId}` };
+  }
+
   // Self-identifying gateway keys (sk-or-* for OpenRouter, nvapi-* for NVIDIA NIM) work for both primary & fallback
   const inferredExplicitKey = inferOpenAICompatibleEndpoint(explicitKey);
   if (inferredExplicitKey && explicitKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: inferredExplicitKey.baseURL,
         apiKey: explicitKey,
         siteUrl,
@@ -250,7 +263,7 @@ function resolveSingleCandidate(options: {
   if (!isFallback && inferredPrimaryKey && rawPrimaryAiKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: inferredPrimaryKey.baseURL,
         apiKey: rawPrimaryAiKey,
         siteUrl,
@@ -262,20 +275,48 @@ function resolveSingleCandidate(options: {
   const nvidiaKey = env.NVIDIA_API_KEY?.trim();
   const openRouterKey = env.OPENROUTER_API_KEY?.trim();
 
+  if (hasExplicitOpenRouterPrefix) {
+    if (!openRouterKey) {
+      return { reason: `Missing OPENROUTER_API_KEY for ${modelId}` };
+    }
+    return {
+      candidate: createCompatibleModel({
+        modelId: gatewayModelId,
+        baseURL: OPENROUTER_BASE_URL,
+        apiKey: openRouterKey,
+        siteUrl,
+      }),
+    };
+  }
+
+  if (hasExplicitNvidiaPrefix) {
+    if (!nvidiaKey) {
+      return { reason: `Missing NVIDIA_API_KEY for ${modelId}` };
+    }
+    return {
+      candidate: createCompatibleModel({
+        modelId: gatewayModelId,
+        baseURL: NVIDIA_NIM_BASE_URL,
+        apiKey: nvidiaKey,
+        siteUrl,
+      }),
+    };
+  }
+
   if (
     openRouterKey &&
-    (modelId.includes(':free') ||
-      modelId.startsWith('anthropic/') ||
-      modelId.startsWith('openai/') ||
-      modelId.startsWith('google/gemini') ||
-      modelId.startsWith('meta-llama/') ||
-      modelId.startsWith('x-ai/') ||
-      modelId.startsWith('deepseek/') ||
+    (gatewayModelId.includes(':free') ||
+      gatewayModelId.startsWith('anthropic/') ||
+      gatewayModelId.startsWith('openai/') ||
+      gatewayModelId.startsWith('google/gemini') ||
+      gatewayModelId.startsWith('meta-llama/') ||
+      gatewayModelId.startsWith('x-ai/') ||
+      gatewayModelId.startsWith('deepseek/') ||
       !nvidiaKey)
   ) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: OPENROUTER_BASE_URL,
         apiKey: openRouterKey,
         siteUrl,
@@ -286,7 +327,7 @@ function resolveSingleCandidate(options: {
   if (nvidiaKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: NVIDIA_NIM_BASE_URL,
         apiKey: nvidiaKey,
         siteUrl,
@@ -298,7 +339,7 @@ function resolveSingleCandidate(options: {
   if (isFallback && primaryBaseUrl && rawPrimaryAiKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: primaryBaseUrl,
         apiKey: rawPrimaryAiKey,
         siteUrl,
@@ -309,7 +350,7 @@ function resolveSingleCandidate(options: {
   if (isFallback && inferredPrimaryKey && rawPrimaryAiKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: inferredPrimaryKey.baseURL,
         apiKey: rawPrimaryAiKey,
         siteUrl,
@@ -321,7 +362,7 @@ function resolveSingleCandidate(options: {
   if (openaiFallbackInferred && rawOpenAiKey) {
     return {
       candidate: createCompatibleModel({
-        modelId,
+        modelId: gatewayModelId,
         baseURL: openaiFallbackInferred.baseURL,
         apiKey: rawOpenAiKey,
         siteUrl,

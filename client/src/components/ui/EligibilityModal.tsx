@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, ChevronRight, GraduationCap, Globe2, Briefcase, Plane } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 export function EligibilityModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,9 +18,18 @@ export function EligibilityModal() {
 
   useEffect(() => {
     const handleOpen = (e: Event) => {
-      if (e instanceof CustomEvent && e.detail?.country) {
-        setFormData(prev => ({ ...prev, destination: e.detail.country }));
-      }
+      const prefilledCountry =
+        e instanceof CustomEvent && typeof e.detail?.country === "string"
+          ? e.detail.country
+          : "";
+      setStep(1);
+      setFormData({
+        goal: "",
+        destination: prefilledCountry,
+        level: "",
+        english: "",
+        timeline: "",
+      });
       setIsOpen(true);
     };
     window.addEventListener("open-eligibility-modal", handleOpen);
@@ -28,11 +38,9 @@ export function EligibilityModal() {
 
   const onClose = () => setIsOpen(false);
 
-  // Reset state when opened
+  // Lock body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
-      setStep(1);
-      setFormData({ goal: "", destination: "", level: "", english: "", timeline: "" });
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -233,14 +241,13 @@ export function EligibilityModal() {
             <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-5 shadow-inner">
               <CheckCircle2 className="text-emerald-500 w-8 h-8" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-primary mb-3">You have strong potential!</h3>
+            <h3 className="text-xl sm:text-2xl font-bold text-primary mb-3">Let&apos;s Review Your Pathway Options</h3>
             <p className="text-ui-body text-surface-foreground mb-8 max-w-md">
-              Based on your answers, you have multiple pathways available. 
-              Let&apos;s connect you with an expert to finalize your strategy.
+              We&apos;ve captured your preferences. Book a free consultation with an advisor to assess your eligibility and map out the right strategy.
             </p>
             
             <a 
-              href={`https://calendly.com/samir-dreamtrip?a1=${encodeURIComponent(`Goal: ${formData.goal}, Dest: ${formData.destination}, Level: ${formData.level}, English: ${formData.english}, Timeline: ${formData.timeline}`)}`}
+              href={`${siteConfig.links.bookConsultation}${siteConfig.links.bookConsultation.includes("?") ? "&" : "?"}a1=${encodeURIComponent(`Goal: ${formData.goal}, Dest: ${formData.destination}, Level: ${formData.level}, English: ${formData.english}, Timeline: ${formData.timeline}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}

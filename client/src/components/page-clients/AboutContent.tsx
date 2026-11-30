@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import EmployeeSection from "@/components/sections/EmployeeSection";
 import CallToAction from "@/components/sections/CallToAction";
 import { Target, Eye, Flag, ShieldCheck, CheckCircle2, ArrowRight } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 
 
@@ -245,7 +246,7 @@ export default function AboutContent() {
                 We are always looking to build successful international partnerships. Collaborate with EEVS to create new educational opportunities and expand global reach together.
               </p>
               <a 
-                href="https://calendly.com/samir-dreamtrip" 
+                href={siteConfig.links.bookConsultation}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 justify-center h-14 px-8 rounded-full font-bold text-base bg-accent text-primary hover:scale-105 transition-all duration-300 shadow-xl hover:shadow-[0_0_30px_hsl(var(--accent)/0.5)] group"

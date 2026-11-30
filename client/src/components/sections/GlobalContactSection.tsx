@@ -5,6 +5,7 @@ import { m, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { Phone, Mail, MapPin, Globe2, Map, X, ExternalLink } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { getWhatsAppUrl } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/layout/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -107,7 +108,7 @@ export default function GlobalContactSection() {
                 </div>
               </div>
               <a
-                href={`https://wa.me/${siteConfig.contact.phones.main.replace(/[^\d]/g, "")}`}
+                href={getWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex sm:hidden items-center justify-center gap-2 px-5 py-2.5 bg-[#25D366] text-white font-bold text-sm rounded-xl shadow-md hover:bg-[#128C7E] hover:shadow-lg transition-all hover:-translate-y-0.5 whitespace-nowrap w-full"

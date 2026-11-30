@@ -16,7 +16,17 @@ const EmployeeSection = dynamic(() => import("@/components/sections/EmployeeSect
 export const metadata: Metadata = {
   title: "Everest Education & Visa Services | Study, Work & Migrate to Australia",
   description: "Everest Education & Visa Services is a trusted education and migration consultancy based in Australia. We help students achieve their study abroad dreams and assist with all visa and migration needs.",
-  keywords: ["education consultancy Australia", "student visa Australia", "migration agent Australia", "study abroad", "PR pathway Australia", "Everest Education"],
+  keywords: [
+    "education consultancy Australia",
+    "migration agent Canberra ACT",
+    "education agent Belconnen Perth",
+    "study in Australia from Nepal",
+    "student visa Subclass 500 Australia",
+    "skilled migration 189 190 491 Canberra Matrix",
+    "Skills in Demand 482 visa",
+    "485 graduate visa Australia",
+    "Everest Education",
+  ],
   alternates: {
     canonical: getCanonicalUrl(),
   },
@@ -53,7 +63,7 @@ export default async function Page() {
         ],
         "aggregateRating": {
           "@type": "AggregateRating",
-          "ratingValue": "4.9",
+          "ratingValue": "4.8",
           "reviewCount": "120"
         }
       },
@@ -62,7 +72,7 @@ export default async function Page() {
         "@id": `${baseUrl}/#localbusiness`,
         "name": "Everest Education & Visa Services",
         "url": baseUrl,
-        "telephone": "+61 406 000 815",
+        "telephone": "+61 466 117 512",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "Level 1, Suite 7, 2-10 Oatley Court",

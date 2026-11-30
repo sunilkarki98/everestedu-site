@@ -24,9 +24,9 @@ const caseStudies = [
     rating: 5,
     quote: "EEVS didn't just help me apply; they built a roadmap for my entire career.",
     details: {
-      goal: "Rajan wanted to pursue an MBA at a Group of Eight university to accelerate his career in corporate finance, but was concerned about the complex GTE (Genuine Temporary Entrant) requirements.",
-      solution: "Our expert counsellors audited his financial background, structured a comprehensive GTE statement, and secured a conditional offer from the University of Melbourne within 2 weeks.",
-      result: "Rajan's Subclass 500 visa was granted in a record 14 days without any further requests for information (RFI). He is now in his second semester."
+      goal: "Rajan wanted to pursue an MBA at a Group of Eight university to accelerate his career in corporate finance, but was concerned about Australia's strict student visa assessment requirements.",
+      solution: "Our expert counsellors audited his financial background, structured a clear study and career progression statement, and secured a conditional offer from the University of Melbourne within 2 weeks.",
+      result: "Rajan's Subclass 500 visa was granted in 14 days without any further requests for information (RFI). He is now progressing through his MBA."
     }
   },
   {

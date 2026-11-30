@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { m, AnimatePresence } from "framer-motion";
 import { Calendar, ExternalLink, X, ClipboardCheck, FileText } from "lucide-react";
+import { getWhatsAppUrl } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 
 export function QuickActionsBar() {
@@ -14,6 +15,12 @@ export function QuickActionsBar() {
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("quick-actions-toggled", { detail: isExpanded }));
   }, [isExpanded]);
+
+  useEffect(() => {
+    const handleChatbotOpened = () => setIsExpanded(false);
+    window.addEventListener("chatbot-opened", handleChatbotOpened);
+    return () => window.removeEventListener("chatbot-opened", handleChatbotOpened);
+  }, []);
 
   // Show the bar after scrolling down slightly on homepage, or always on other pages
   useEffect(() => {
@@ -97,7 +104,7 @@ export function QuickActionsBar() {
 
                 {/* Book Consultation */}
                 <a
-                  href="https://calendly.com/samir-dreamtrip"
+                  href={siteConfig.links.bookConsultation}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-xl border border-slate-200 hover:border-slate-300 hover:shadow-2xl transition-all group"
@@ -111,7 +118,7 @@ export function QuickActionsBar() {
 
                 {/* WhatsApp */}
                 <a
-                  href={`https://wa.me/${siteConfig.contact.phones.main.replace(/[^\d+]/g, "")}`}
+                  href={getWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 bg-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-100 hover:border-emerald-300 hover:shadow-2xl transition-all group"

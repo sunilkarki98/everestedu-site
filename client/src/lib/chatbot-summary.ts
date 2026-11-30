@@ -316,7 +316,7 @@ export async function summarizeConversation(
         model: candidate.model,
         instructions: SUMMARY_INSTRUCTIONS,
         prompt: transcript,
-        maxOutputTokens: 160,
+        maxOutputTokens: 220,
         temperature: 0.1,
         maxRetries: 0,
         abortSignal: controller.signal,
