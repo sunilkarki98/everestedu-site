@@ -417,12 +417,16 @@ export function resolveAICandidates(
     }
   };
 
-  // Primary model from AI_MODEL (falls back to gemini-flash-lite-latest only if AI_MODEL is unset and GEMINI_API_KEY exists)
+  // Primary model from AI_MODEL (falls back to provider defaults if AI_MODEL is unset)
   const configuredPrimary = env.AI_MODEL?.trim();
   if (configuredPrimary) {
     pushUnique(configuredPrimary, false, env.AI_BASE_URL, env.AI_API_KEY);
   } else if (env.GEMINI_API_KEY?.trim() || env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()) {
     pushUnique('gemini-flash-lite-latest', false);
+  } else if (env.OPENAI_API_KEY?.trim()) {
+    pushUnique('gpt-4o-mini', false);
+  } else if (env.NVIDIA_API_KEY?.trim()) {
+    pushUnique('nvidia/nemotron-3.5-bolt-e4b', false);
   } else {
     skippedReasons.push('AI_MODEL is not set');
   }

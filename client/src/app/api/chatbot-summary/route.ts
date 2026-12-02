@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import dns from 'node:dns';
 import { NextRequest } from 'next/server';
-import { getCrmRowEmail, updateCrmLeadMessage } from '@/lib/google';
+import { getCrmRowEmail, hasGoogleAuthConfig, updateCrmLeadMessage } from '@/lib/google';
 import {
   hashLeadEmail,
   summarizeConversation,
@@ -100,9 +100,12 @@ export async function POST(req: NextRequest) {
     }
     latestSyncOrderCache.set(tokenKey, syncWeight);
 
-    const sheetId = process.env.GOOGLE_CRM_SHEET_ID;
-    if (!sheetId) {
-      console.error('GOOGLE_CRM_SHEET_ID environment variable is not set');
+    const sheetId = process.env.GOOGLE_CRM_SHEET_ID?.trim();
+    if (!sheetId || !hasGoogleAuthConfig()) {
+      console.error(
+        'Chatbot summary config missing:',
+        !sheetId ? 'GOOGLE_CRM_SHEET_ID' : 'GOOGLE_CLIENT_EMAIL / GOOGLE_PRIVATE_KEY'
+      );
       return Response.json({ error: 'Server configuration error' }, { status: 500 });
     }
 

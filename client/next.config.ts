@@ -54,6 +54,7 @@ const nextConfig: NextConfig = {
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https://images.unsplash.com https://i.pravatar.cc https://lh3.googleusercontent.com",
               "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+              "frame-src 'self' https://maps.google.com https://www.google.com",
               "frame-ancestors 'none'",
             ].join("; "),
           },

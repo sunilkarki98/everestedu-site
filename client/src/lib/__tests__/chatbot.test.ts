@@ -158,6 +158,18 @@ describe('resolveAICandidates', () => {
     assert.equal(res.candidates[0].modelId, 'gemini-flash-lite-latest');
     assert.equal(res.skippedReasons.length, 2);
   });
+
+  it('falls back to OpenAI or NVIDIA defaults when AI_MODEL is unset', () => {
+    const openaiRes = resolveAICandidates({ OPENAI_API_KEY: 'sk-test-openai' });
+    assert.equal(openaiRes.candidates.length, 1);
+    assert.equal(openaiRes.candidates[0].provider, 'openai');
+    assert.equal(openaiRes.candidates[0].modelId, 'gpt-4o-mini');
+
+    const nvidiaRes = resolveAICandidates({ NVIDIA_API_KEY: 'nvapi-test-123' });
+    assert.equal(nvidiaRes.candidates.length, 1);
+    assert.equal(nvidiaRes.candidates[0].provider, 'nvidia');
+    assert.equal(nvidiaRes.candidates[0].modelId, 'nvidia/nemotron-3.5-bolt-e4b');
+  });
 });
 
 describe('Lead token signing, summary normalization, and validation', () => {

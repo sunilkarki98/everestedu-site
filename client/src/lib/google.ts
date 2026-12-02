@@ -8,13 +8,20 @@ try {
   // Ignore in runtimes that do not support setDefaultResultOrder
 }
 
+const clientEmail = process.env.GOOGLE_CLIENT_EMAIL?.trim();
 const privateKey = process.env.GOOGLE_PRIVATE_KEY
-  ?.replace(/^["']|["']$/g, '')
+  ?.trim()
+  .replace(/^["']|["']$/g, '')
+  .replace(/\\r\\n/g, '\n')
   .replace(/\\n/g, '\n');
+
+export function hasGoogleAuthConfig(): boolean {
+  return Boolean(clientEmail && privateKey);
+}
 
 const auth = new google.auth.GoogleAuth({
   credentials: {
-    client_email: process.env.GOOGLE_CLIENT_EMAIL,
+    client_email: clientEmail,
     private_key: privateKey,
   },
   scopes: [
@@ -85,10 +92,11 @@ export function parseSheetRowFromRange(updatedRange?: string | null): SheetRowRe
 
 /** Append a consistently formatted 6-column lead row (Date | Name | Email | Phone | Message | Source) to GOOGLE_CRM_SHEET_ID. */
 export async function appendCrmLead(input: CrmLeadInput): Promise<{ updatedRange?: string }> {
+  const spreadsheetId = input.spreadsheetId.trim();
   const res = await retryAsync(
     () =>
       sheets.spreadsheets.values.append({
-        spreadsheetId: input.spreadsheetId,
+        spreadsheetId,
         range: 'Sheet1!A:F',
         valueInputOption: 'USER_ENTERED',
         requestBody: {
@@ -113,11 +121,12 @@ export async function getCrmRowEmail(input: {
   sheetName?: string;
   rowNumber: number;
 }): Promise<string | null> {
+  const spreadsheetId = input.spreadsheetId.trim();
   const sheetRef = input.sheetName || 'Sheet1';
   const res = await retryAsync(
     () =>
       sheets.spreadsheets.values.get({
-        spreadsheetId: input.spreadsheetId,
+        spreadsheetId,
         range: `${sheetRef}!C${input.rowNumber}`,
       }),
     { retries: 1 }
@@ -165,6 +174,7 @@ export async function updateCrmLeadMessage(input: {
   hashEmail?: (email: string) => string;
   prefetchedRowEmail?: string | null;
 }): Promise<{ updated: boolean; rowNumber?: number }> {
+  const spreadsheetId = input.spreadsheetId.trim();
   const sheetRef = input.sheetName || 'Sheet1';
   let targetRow = input.rowNumber;
 
@@ -173,7 +183,7 @@ export async function updateCrmLeadMessage(input: {
       input.prefetchedRowEmail !== undefined
         ? input.prefetchedRowEmail
         : await getCrmRowEmail({
-            spreadsheetId: input.spreadsheetId,
+            spreadsheetId,
             sheetName: sheetRef,
             rowNumber: targetRow,
           });
@@ -185,7 +195,7 @@ export async function updateCrmLeadMessage(input: {
 
     if (!matchesExpected) {
       const relocatedRow = await findCrmLeadRowByEmailHash({
-        spreadsheetId: input.spreadsheetId,
+        spreadsheetId,
         sheetName: sheetRef,
         emailHash: input.expectedEmailHash,
         hashFn: input.hashEmail,
@@ -200,7 +210,7 @@ export async function updateCrmLeadMessage(input: {
   await retryAsync(
     () =>
       sheets.spreadsheets.values.update({
-        spreadsheetId: input.spreadsheetId,
+        spreadsheetId,
         range: `${sheetRef}!E${targetRow}`,
         valueInputOption: 'USER_ENTERED',
         requestBody: {

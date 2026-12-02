@@ -508,6 +508,7 @@ export function Chatbot() {
     latestMessagesRef.current = newMessages;
     setMessages(newMessages);
     setInput("");
+    chatInputRef.current?.focus({ preventScroll: true });
     await sendConversation(newMessages);
   };
 
@@ -546,6 +547,7 @@ export function Chatbot() {
     localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
     latestMessagesRef.current = welcome;
     setMessages(welcome);
+    chatInputRef.current?.focus({ preventScroll: true });
   };
 
   // Persist messages once per settled turn (avoid synchronous JSON writes on every streamed token)
@@ -881,7 +883,6 @@ export function Chatbot() {
                         placeholder="Type a message..."
                         aria-label="Type a message"
                         className="flex-1 bg-transparent border-none focus:outline-none text-sm px-2 text-gray-900"
-                        disabled={isLoading}
                       />
                       <button
                         type="submit"

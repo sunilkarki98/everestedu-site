@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { appendCrmLead } from '@/lib/google';
+import { appendCrmLead, hasGoogleAuthConfig } from '@/lib/google';
 import { validateContactForm } from '@/lib/validators';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 
@@ -20,10 +20,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const sheetId = process.env.GOOGLE_CRM_SHEET_ID;
-    
-    if (!sheetId) {
-      console.error('GOOGLE_CRM_SHEET_ID environment variable is not set properly');
+    const sheetId = process.env.GOOGLE_CRM_SHEET_ID?.trim();
+
+    if (!sheetId || !hasGoogleAuthConfig()) {
+      console.error(
+        'Contact form config missing:',
+        !sheetId ? 'GOOGLE_CRM_SHEET_ID' : 'GOOGLE_CLIENT_EMAIL / GOOGLE_PRIVATE_KEY'
+      );
       return Response.json({ result: 'error', error: 'Server configuration error.' }, { status: 500 });
     }
 
