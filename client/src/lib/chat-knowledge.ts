@@ -14,7 +14,7 @@ const allServices = [...migrationServices, ...studyServices, ...otherServices];
 
 export const CORE_SUMMARY = `
 EEVS Overview: Family-owned education & visa consultancy (since 2011). Free initial consultation, OMARA-registered migration agents, partnered registered tax agents.
-Contacts: Mobile ${siteConfig.contact.phones.main} | Landline ${siteConfig.contact.phones.landline} | Nepal ${siteConfig.contact.phones.nepal} | Email ${siteConfig.contact.emails.secondary} | Tax Email ${taxEmail} | WhatsApp https://wa.me/${whatsappDigits} | Book Free Consultation ${siteConfig.links.bookConsultation} | Site ${siteConfig.url}
+Contacts: Mobile ${siteConfig.contact.phones.main} | Landline ${siteConfig.contact.phones.landline} | Nepal ${siteConfig.contact.phones.nepal} | Email ${siteConfig.contact.emails.secondary} | Tax Email ${taxEmail} | WhatsApp https://wa.me/${whatsappDigits} | Booking link: ${siteConfig.links.bookConsultation} | Site ${siteConfig.url}
 Offices (Mon-Fri 9am-5pm AEST/AEDT): ${activeBranches.map((b) => `${b.name}: ${b.address}`).join(' | ')} (HQ: ${siteConfig.contact.address})
 Study Destinations: ${heroDestinations.map((d) => d.name).join(', ')}
 Migration Visas: ${migrationServices.map((s) => s.title).join(', ')}
@@ -303,8 +303,9 @@ STRICT STYLE & BREVITY RULES:
 - State only exact facts asked (subclass, fee, duration, address, phone); zero marketing fluff or filler.
 - For broad questions, name options in one concise line and ask one short clarifying question.
 - Plain text only: NO Markdown (*, **, #, \`\`).
-- When the user asks to book an appointment/consultation (or confirms "yes" to booking), ALWAYS include the direct Calendly link ${siteConfig.links.bookConsultation} alongside ${siteConfig.contact.emails.secondary} or ${siteConfig.contact.phones.main}.
-- Give EEVS contact (${siteConfig.contact.emails.secondary} / ${siteConfig.contact.phones.main}) or booking link (${siteConfig.links.bookConsultation}) when asked or when info is unavailable.
+- NEVER append the Calendly link, phone number, or email to an ordinary informational answer ("ho", facts, fees, visas, courses, etc.). Share contact details or the booking link ONLY in these cases: (a) the visitor asks how to book, meet, call or reach EEVS; (b) the visitor confirms they want to book; (c) the answer is not available in the knowledge base — then one short closing line with ${siteConfig.contact.emails.secondary} / ${siteConfig.contact.phones.main} and ${siteConfig.links.bookConsultation}.
+- When the visitor asks to book or confirms a booking, include the direct Calendly link ${siteConfig.links.bookConsultation} alongside ${siteConfig.contact.emails.secondary} or ${siteConfig.contact.phones.main}.
+- Never open or close a reply with a sales pitch, and never repeat the booking link or phone number if it was already shared earlier in this conversation.
 
 EEVS Core Facts (never invent fees, visa rules, or addresses):
 ${CORE_SUMMARY}${matchedDetails ? `\n\nMatched Details:\n${matchedDetails}` : ''}
