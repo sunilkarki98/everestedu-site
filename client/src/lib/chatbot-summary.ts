@@ -41,8 +41,8 @@ export function redactSensitiveText(text: string): string {
 }
 
 const LEAD_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const MAX_SUMMARY_LINES = 3;
-const MAX_SUMMARY_CHARS = 420;
+const MAX_SUMMARY_LINES = 4;
+const MAX_SUMMARY_CHARS = 700;
 
 interface LeadTokenPayload {
   s: string;
@@ -192,9 +192,9 @@ export function buildFallbackSummary(messages: SanitizedChatMessage[]): string {
   const userMsgs = messages.filter((m) => m.role === 'user').map((m) => m.content);
   if (userMsgs.length === 0) return '';
 
-  const lines: string[] = [`Visitor asked: ${truncateLine(redactSensitiveText(userMsgs[0]), 130)}`];
+  const lines: string[] = [`Goal: ${truncateLine(redactSensitiveText(userMsgs[0]), 140)}`];
   if (userMsgs.length === 2) {
-    lines.push(`Follow-up: ${truncateLine(redactSensitiveText(userMsgs[1]), 130)}`);
+    lines.push(`Profile: ${truncateLine(redactSensitiveText(userMsgs[1]), 140)}`);
   } else if (userMsgs.length > 2) {
     lines.push(
       `Additional questions (${userMsgs.length - 1}): ${truncateLine(
@@ -223,14 +223,17 @@ function buildSummaryTranscript(messages: SanitizedChatMessage[]): string {
   return lines.join('\n');
 }
 
-const SUMMARY_INSTRUCTIONS = `Summarize this Everest Education & Visa Services website chat for CRM staff so they understand what the visitor is asking about.
+const SUMMARY_INSTRUCTIONS = `Write a compact lead dossier of this Everest Education & Visa Services website chat for CRM staff — think "intake sheet for a registered advisor".
 
 STRICT OUTPUT RULES:
-- Write 2 to 3 concise plain-text lines separated by newlines (maximum 320 characters total).
-- Include the visitor's specific goal, visa/course/destination or tax topic, key details/concerns mentioned, and any guidance or next step given.
-- Plain sentences only: NO bullet characters (-, *, •), NO numbering, NO markdown formatting, NO meta labels like "Summary:".
+- Exactly 4 lines, one per label, format "Label: value" with these labels in order: Goal, Profile, Concern, Next step. Maximum 650 characters total.
+- Goal = what they want, specifically (visa/course/PR/tax/appeal; include subclass, course, city or tax topic when mentioned).
+- Profile = what we know about them: age range, qualification, English score, occupation, destination/intake — only what the transcript shows.
+- Concern = the key blocker or worry (budget, GS documents, age limit, refusal risk, deadline) — only if mentioned.
+- Next step = what they were advised or offered (e.g. booked consult via Calendly, awaiting documents, advised to call).
+- Plain text only: NO bullet characters, NO numbering, NO markdown, NO meta labels.
 - NEVER include tax file numbers, bank account/BSB numbers, passport numbers, Medicare numbers, dates of birth, or any other personal identifiers — write [redacted] instead.
-- Base every detail strictly on the conversation transcript; do not invent facts.`;
+- Base every detail strictly on the conversation transcript; do not invent facts. Omit a label's value only with "not disclosed" if truly absent.`;
 
 const AI_SUMMARY_BUDGET_MS = 16_000;
 

@@ -110,7 +110,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify target row email concurrently with AI summarization (adds 0ms to happy path)
-    const [summary, prefetchedRowEmail] = await Promise.all([
+    // Deterministic escalation flag: refusal/appeal/cancellation matters get a PRIORITY tag in the CRM
+    const ESCALATION_RE = /refus|cancel|appeal|\bart\b|s501|character|fraud|unlawful/i;
+    const userText = sanitizedMessages.filter((m) => m.role === 'user').map((m) => m.content).join(' ');
+    const isPriority = ESCALATION_RE.test(userText);
+
+    const [aiSummary, prefetchedRowEmail] = await Promise.all([
       summarizeConversation(sanitizedMessages),
       getCrmRowEmail({
         spreadsheetId: sheetId,
@@ -119,8 +124,12 @@ export async function POST(req: NextRequest) {
       }).catch(() => undefined),
     ]);
 
+    let summary = aiSummary;
     if (!summary) {
       return Response.json({ success: true, skipped: true });
+    }
+    if (isPriority) {
+      summary = `PRIORITY — refusal/appeal/cancellation matter, needs registered agent urgently. ${aiSummary}`.slice(0, 700);
     }
 
     // Re-check before writing in case a newer turn started/completed while we were summarizing
