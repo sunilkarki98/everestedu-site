@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
 
     // Verify target row email concurrently with AI summarization (adds 0ms to happy path)
     const [summary, prefetchedRowEmail] = await Promise.all([
-      summarizeConversation(sanitizedMessages, req.signal),
+      summarizeConversation(sanitizedMessages),
       getCrmRowEmail({
         spreadsheetId: sheetId,
         sheetName: rowRef.sheetName,

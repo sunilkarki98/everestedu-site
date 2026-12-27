@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
-import { appendCrmLead, hasGoogleAuthConfig, parseSheetRowFromRange } from '@/lib/google';
-import { signLeadToken } from '@/lib/chatbot-summary';
+import { appendCrmLead, findCrmLeadRowByEmailHash, hasGoogleAuthConfig, parseSheetRowFromRange } from '@/lib/google';
+import { hashLeadEmail, signLeadToken } from '@/lib/chatbot-summary';
 import { validateLeadForm } from '@/lib/validators';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 
@@ -45,6 +45,25 @@ export async function POST(req: NextRequest) {
     const cleanName = String(body.name).trim().slice(0, 100);
     const cleanEmail = String(body.email).trim().slice(0, 254);
     const cleanPhone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 20) : '';
+
+    // Deduplicate: if a CRM row already exists for this email, mint a token for that row
+    // instead of creating a duplicate lead every time the form is re-submitted.
+    try {
+      const emailHash = hashLeadEmail(cleanEmail);
+      const existingRow = await findCrmLeadRowByEmailHash({
+        spreadsheetId: sheetId,
+        sheetName: 'Sheet1',
+        emailHash,
+        hashFn: hashLeadEmail,
+      });
+      if (existingRow) {
+        const leadToken = signLeadToken({ sheetName: 'Sheet1', rowNumber: existingRow, email: cleanEmail });
+        return Response.json({ success: true, leadToken, deduplicated: true });
+      }
+    } catch (dedupeError) {
+      // Lookup is a best-effort optimization; fall through to append on any failure
+      console.warn('CRM dedupe lookup failed; appending a new row instead', dedupeError);
+    }
 
     const { updatedRange } = await appendCrmLead({
       spreadsheetId: sheetId,

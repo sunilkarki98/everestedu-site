@@ -160,6 +160,7 @@ export function Chatbot() {
   const [isLeadCaptured, setIsLeadCaptured] = useState(false);
   const [isSubmittingLead, setIsSubmittingLead] = useState(false);
   const [leadError, setLeadError] = useState<string | null>(null);
+  const [leadCaptureWarning, setLeadCaptureWarning] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
 
@@ -323,6 +324,13 @@ export function Chatbot() {
   // Load persisted state on mount (to avoid hydration mismatch)
   useEffect(() => {
     setIsMounted(true);
+    // Purge legacy localStorage copies of the chat transcript/name (now kept in sessionStorage)
+    try {
+      localStorage.removeItem(MESSAGES_KEY);
+      localStorage.removeItem(VISITOR_NAME_KEY);
+    } catch {
+      // storage unavailable
+    }
     const captured = localStorage.getItem(LEAD_CAPTURED_KEY) === "true";
     const savedLeadToken = localStorage.getItem(LEAD_TOKEN_KEY);
     if (savedLeadToken) {
@@ -334,8 +342,8 @@ export function Chatbot() {
     }
 
     try {
-      const savedName = localStorage.getItem(VISITOR_NAME_KEY);
-      const savedMessages = localStorage.getItem(MESSAGES_KEY);
+      const savedName = sessionStorage.getItem(VISITOR_NAME_KEY);
+      const savedMessages = sessionStorage.getItem(MESSAGES_KEY);
       if (savedMessages) {
         const parsed = JSON.parse(savedMessages);
         if (Array.isArray(parsed)) {
@@ -532,7 +540,8 @@ export function Chatbot() {
 
     if (!leadTokenRef.current) {
       localStorage.removeItem(LEAD_CAPTURED_KEY);
-      localStorage.removeItem(MESSAGES_KEY);
+      sessionStorage.removeItem(MESSAGES_KEY);
+      localStorage.removeItem(MESSAGES_KEY); // legacy cleanup
       localStorage.removeItem(SUMMARY_SYNCED_SIG_KEY);
       latestMessagesRef.current = [];
       setMessages([]);
@@ -540,7 +549,7 @@ export function Chatbot() {
       return;
     }
 
-    const savedName = localStorage.getItem(VISITOR_NAME_KEY);
+    const savedName = sessionStorage.getItem(VISITOR_NAME_KEY);
     const welcome = [createWelcomeMessage(savedName)];
     confirmedSyncedSignatureRef.current = "";
     inFlightSignatureRef.current = "";
@@ -555,7 +564,7 @@ export function Chatbot() {
     latestMessagesRef.current = messages;
     if (isMounted && !isLoading && messages.length > 0) {
       try {
-        localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+        sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
       } catch {
         // Ignore storage quota errors
       }
@@ -606,6 +615,7 @@ export function Chatbot() {
     setLeadError(null);
     setIsSubmittingLead(true);
     let validationRejected = false;
+    let captureFailed = false;
 
     try {
       const res = await fetch(`/api/chatbot-leads`, {
@@ -631,6 +641,7 @@ export function Chatbot() {
 
       if (!res.ok) {
         console.error("Failed to capture lead");
+        captureFailed = true;
       } else if (typeof data?.leadToken === "string" && data.leadToken) {
         leadTokenRef.current = data.leadToken;
         localStorage.setItem(LEAD_TOKEN_KEY, data.leadToken);
@@ -640,15 +651,18 @@ export function Chatbot() {
       }
     } catch (error) {
       console.error("Error submitting lead:", error);
+      captureFailed = true;
     } finally {
       setIsSubmittingLead(false);
       if (!validationRejected) {
-        // Fall back gracefully if lead capture fails due to server/network issues so the visitor can always chat
+        // Fall back gracefully if lead capture fails due to server/network issues so the visitor can always chat —
+        // but surface a dismissible warning so the lost lead is not invisible
+        setLeadCaptureWarning(captureFailed);
         shouldAutoScrollRef.current = true;
         setIsLeadCaptured(true);
         localStorage.setItem(LEAD_CAPTURED_KEY, "true");
         const firstName = cleanName.split(/\s+/)[0] || "there";
-        localStorage.setItem(VISITOR_NAME_KEY, firstName);
+        sessionStorage.setItem(VISITOR_NAME_KEY, firstName);
         const welcome = [createWelcomeMessage(cleanName)];
         latestMessagesRef.current = welcome;
         setMessages(welcome);
@@ -806,12 +820,51 @@ export function Chatbot() {
                           "Start Chat"
                         )}
                       </button>
+                      <p className="text-[11px] leading-snug text-gray-400 text-center pt-1">
+                        By starting this chat you agree to our{" "}
+                        <a
+                          href="/privacy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-2 hover:text-gray-600 transition-colors"
+                        >
+                          Privacy Policy
+                        </a>
+                        . Never share your TFN, passport or bank details here — we don&apos;t need them in chat.
+                      </p>
                     </form>
                   </div>
                 </div>
               ) : (
                 /* Chat Messages Area */
                 <>
+                  {leadCaptureWarning && (
+                    <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-start gap-2 text-[11px] leading-snug text-amber-800">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span className="flex-1">
+                        We couldn&apos;t save your contact details — you can still chat, but we may not be able to reach you.{" "}
+                        <button
+                          type="button"
+                          className="underline underline-offset-2 font-medium hover:text-amber-900"
+                          onClick={() => {
+                            setLeadCaptureWarning(false);
+                            setIsLeadCaptured(false);
+                          }}
+                        >
+                          Retry saving
+                        </button>
+                        {" "}or email us directly.
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Dismiss"
+                        onClick={() => setLeadCaptureWarning(false)}
+                        className="p-0.5 hover:text-amber-900"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  )}
                   <div
                     ref={messagesContainerRef}
                     onScroll={handleMessagesScroll}

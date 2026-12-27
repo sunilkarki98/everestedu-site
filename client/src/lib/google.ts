@@ -136,7 +136,7 @@ export async function getCrmRowEmail(input: {
 }
 
 /** Locate the most recent CRM row (2+) whose Column C email matches the given hash (after row shifts). */
-async function findCrmLeadRowByEmailHash(input: {
+export async function findCrmLeadRowByEmailHash(input: {
   spreadsheetId: string;
   sheetName: string;
   emailHash: string;

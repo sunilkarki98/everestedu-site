@@ -316,8 +316,13 @@ export function buildSingleTurnCacheKey(
 
   const raw = messages[0].content.trim();
   if (raw.length < 4 || raw.length > 220) return null;
-  // Never cache inputs containing email-like strings or long numbers (potential PII/TFN/phone)
-  if (raw.includes('@') || /\d{6,}/.test(raw)) return null;
+  // Never cache inputs containing email-like strings or anything carrying PII-like identifiers
+  if (raw.includes('@')) return null;
+  if (/(tfn|tax file|passport|medicare|bsb|account number|bank details|date of birth|d\.o\.b)/i.test(raw)) {
+    return null;
+  }
+  const digitCount = (raw.match(/\d/g) || []).length;
+  if (digitCount >= 6) return null;
 
   const normalized = raw
     .toLowerCase()

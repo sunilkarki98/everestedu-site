@@ -7,6 +7,39 @@ import {
   type SanitizedChatMessage,
 } from '@/lib/resilience';
 
+/**
+ * Strip common Australian personal identifiers from text before it is sent to a
+ * summarization model or persisted to the CRM. Defence in depth for chat users
+ * who paste sensitive details (TFN, BSB/account, passport, Medicare, DOB).
+ */
+// Keyword label + up to 3 short (<=4 letter) filler words, then the identifier value.
+// Filler words longer than 4 letters do not match, so "account number needed for 189 visa"
+// is never redacted — only a value carrying >= 6 digits is treated as an identifier.
+const ID_FILLER = "[\\s:.,-]{0,12}(?:[a-z]{1,4}[\\s:.,-]){0,3}";
+const KEYWORD_ID_RE = new RegExp(
+  `(\\b(?:tfn|tax file number|bsb|bank details|account number|account no|acct|account|passport(?: number)?|medicare(?: card)?|date of birth|dob)\\b${ID_FILLER})([0-9a-z](?:(?![a-z]{4,})[0-9a-z\\s./-]){4,20}[0-9a-z])`,
+  'gi'
+);
+const TFN_LIKE_RE = /\b\d{3}[\s-]?\d{3}[\s-]?\d{3}\b/g;
+const MEDICARE_LIKE_RE = /\b\d{10,11}\b/g;
+
+export function redactSensitiveText(text: string): string {
+  if (typeof text !== 'string' || !text) return text;
+  // Keyword-anchored identifiers: keep the label, drop the identifier value,
+  // but only when the captured value carries at least 6 digits (so visa
+  // subclass numbers like "189 visa" are never redacted).
+  const keywordRedacted = text.replace(KEYWORD_ID_RE, (match, label: string, value: string) => {
+    // Identifiers never contain whole words — reject values with 4+ consecutive letters
+    // (e.g. "account 062-000 ..." swallowed at an earlier keyword position).
+    if (/[a-z]{4,}/i.test(value)) return match;
+    const digits = (value.match(/\d/g) || []).length;
+    return digits >= 6 ? `${label}[redacted]` : match;
+  });
+  return keywordRedacted
+    .replace(TFN_LIKE_RE, '[redacted]')
+    .replace(MEDICARE_LIKE_RE, '[redacted]');
+}
+
 const LEAD_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_SUMMARY_LINES = 3;
 const MAX_SUMMARY_CHARS = 420;
@@ -159,13 +192,13 @@ export function buildFallbackSummary(messages: SanitizedChatMessage[]): string {
   const userMsgs = messages.filter((m) => m.role === 'user').map((m) => m.content);
   if (userMsgs.length === 0) return '';
 
-  const lines: string[] = [`Visitor asked: ${truncateLine(userMsgs[0], 130)}`];
+  const lines: string[] = [`Visitor asked: ${truncateLine(redactSensitiveText(userMsgs[0]), 130)}`];
   if (userMsgs.length === 2) {
-    lines.push(`Follow-up: ${truncateLine(userMsgs[1], 130)}`);
+    lines.push(`Follow-up: ${truncateLine(redactSensitiveText(userMsgs[1]), 130)}`);
   } else if (userMsgs.length > 2) {
     lines.push(
       `Additional questions (${userMsgs.length - 1}): ${truncateLine(
-        userMsgs.slice(1).join(' | '),
+        redactSensitiveText(userMsgs.slice(1).join(' | ')),
         150
       )}`
     );
@@ -182,7 +215,7 @@ function buildSummaryTranscript(messages: SanitizedChatMessage[]): string {
   let charCount = 0;
   for (const msg of relevant) {
     const label = msg.role === 'user' ? 'Visitor' : 'Assistant';
-    const entry = `${label}: ${msg.content.replace(/\s+/g, ' ').trim().slice(0, 400)}`;
+    const entry = `${label}: ${redactSensitiveText(msg.content.replace(/\s+/g, ' ').trim().slice(0, 400))}`;
     if (charCount + entry.length > 3200 && lines.length > 0) break;
     lines.push(entry);
     charCount += entry.length;
@@ -196,6 +229,7 @@ STRICT OUTPUT RULES:
 - Write 2 to 3 concise plain-text lines separated by newlines (maximum 320 characters total).
 - Include the visitor's specific goal, visa/course/destination or tax topic, key details/concerns mentioned, and any guidance or next step given.
 - Plain sentences only: NO bullet characters (-, *, •), NO numbering, NO markdown formatting, NO meta labels like "Summary:".
+- NEVER include tax file numbers, bank account/BSB numbers, passport numbers, Medicare numbers, dates of birth, or any other personal identifiers — write [redacted] instead.
 - Base every detail strictly on the conversation transcript; do not invent facts.`;
 
 const AI_SUMMARY_BUDGET_MS = 16_000;
@@ -322,7 +356,7 @@ export async function summarizeConversation(
         abortSignal: controller.signal,
       });
 
-      const cleaned = normalizeSummaryText(result.text || '');
+      const cleaned = redactSensitiveText(normalizeSummaryText(result.text || ''));
       if (cleaned.length >= 12) {
         sharedAICircuitBreaker.recordSuccess(candidateKey, providerAuthKey);
         return cleaned;

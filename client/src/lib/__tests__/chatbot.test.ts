@@ -12,6 +12,7 @@ import { resolveAICandidates } from '../ai-provider';
 import {
   buildFallbackSummary,
   normalizeSummaryText,
+  redactSensitiveText,
   signLeadToken,
   verifyLeadToken,
 } from '../chatbot-summary';
@@ -241,5 +242,46 @@ describe('Circuit breaker and error classification', () => {
     assert.equal(cb.isCooledDown('gemini::m2', 'gemini:', 2000), false);
     cb.recordSuccess('gemini::m1', 'gemini:');
     assert.equal(cb.isCooledDown('gemini::m1', 'gemini:', 2000), false);
+  });
+});
+
+
+describe('PII redaction and cache-key safety', () => {
+  it('redacts TFN-like, Medicare-like and keyword-anchored identifiers', () => {
+    assert.equal(redactSensitiveText('my tfn is 123 456 789'), 'my tfn is [redacted]');
+    assert.equal(redactSensitiveText('tfn: 123 456 789'), 'tfn: [redacted]');
+    assert.equal(redactSensitiveText('passport AB1234567'), 'passport [redacted]');
+    assert.equal(redactSensitiveText('medicare 2958109111'), 'medicare [redacted]');
+    assert.equal(redactSensitiveText('bsb and account 062-000 12345678'), 'bsb and account [redacted]');
+    assert.equal(redactSensitiveText('what is the 500 visa fee'), 'what is the 500 visa fee');
+    assert.equal(redactSensitiveText('account number needed for 189 visa'), 'account number needed for 189 visa');
+  });
+
+  it('never caches single-turn questions containing PII-like identifiers', () => {
+    assert.equal(
+      buildSingleTurnCacheKey([{ role: 'user', content: 'what is my tfn 123 456 789 worth' }]),
+      null
+    );
+    assert.equal(
+      buildSingleTurnCacheKey([{ role: 'user', content: 'passport number size needed?' }]),
+      null
+    );
+    assert.equal(
+      buildSingleTurnCacheKey([{ role: 'user', content: 'my medicare is 2958109111 check' }]),
+      null
+    );
+    // Plain FAQ question still caches
+    assert.equal(
+      buildSingleTurnCacheKey([{ role: 'user', content: 'What are your office hours?' }]),
+      'what are your office hours'
+    );
+  });
+
+  it('buildFallbackSummary does not leak identifiers into the CRM', () => {
+    const fallback = buildFallbackSummary([
+      { role: 'user', content: 'tfn 123 456 789 what documents do i need' },
+    ]);
+    assert.ok(!fallback.includes('123 456 789'));
+    assert.ok(!fallback.includes('123456789'));
   });
 });
