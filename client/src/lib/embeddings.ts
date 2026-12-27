@@ -1,3 +1,20 @@
+import crypto from 'node:crypto';
+
+/**
+ * Deterministic fingerprint of the knowledge base (ids + contents).
+ * Stored next to generated vectors; runtime rejects vectors that no longer match the KB.
+ */
+export function computeContentHash(items: ReadonlyArray<{ id: string; content: string }>): string {
+  const hash = crypto.createHash('sha256');
+  for (const item of items) {
+    hash.update(item.id);
+    hash.update('\n');
+    hash.update(item.content);
+    hash.update('\n');
+  }
+  return hash.digest('hex');
+}
+
 /**
  * Optional embeddings layer for hybrid retrieval.
  *
@@ -41,6 +58,8 @@ export function getEmbeddingConfig(env: NodeJS.ProcessEnv = process.env): Embedd
 
 export interface KnowledgeVectors {
   model: string;
+  /** sha256 fingerprint of the knowledge base the vectors were generated from */
+  contentHash: string;
   vectors: Record<string, number[]>;
 }
 

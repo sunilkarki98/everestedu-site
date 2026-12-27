@@ -8,6 +8,7 @@ import type { KnowledgeVectors } from '@/lib/embeddings';
 
 const knowledgeVectors: KnowledgeVectors = {
   model: '',
+  contentHash: '',
   vectors: {},
 };
 

@@ -24,6 +24,7 @@ import { embedTexts, getEmbeddingConfig } from '@/lib/embeddings';
 import { streamChatWithFailover } from '@/lib/chat-stream';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 import { BoundedTTLCache, buildSingleTurnCacheKey, sanitizeChatMessages } from '@/lib/resilience';
+import type { SanitizedChatMessage } from '@/lib/resilience';
 
 // Chat route: accepts an optional structured visitor profile from the widget.
 // Strict whitelist — unknown shapes are dropped rather than trusted.
@@ -44,6 +45,9 @@ const chatLimiter = createRateLimiter({ limit: 20, windowMs: 60_000 });
 // Cache replies for single-turn FAQ questions (e.g. "What are your office hours?")
 // so identical questions from different users get instant responses without an AI call.
 const faqCache = new BoundedTTLCache<string>({ maxEntries: 200, ttlMs: 10 * 60_000 });
+
+// Cache query embeddings so repeat/near-identical questions never pay the provider round-trip again
+const queryEmbeddingCache = new BoundedTTLCache<number[]>({ maxEntries: 100, ttlMs: 30 * 60_000 });
 
 export async function POST(req: Request) {
   try {
@@ -99,11 +103,19 @@ export async function POST(req: Request) {
     const visitorProfile = sanitizeVisitorProfile(body?.visitorProfile);
 
     // Optional semantic retrieval (fail-open): embed the visitor's message when a provider is configured.
-    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+    const lastUserMessage = [...messages].reverse().find((m: SanitizedChatMessage) => m.role === 'user')?.content ?? '';
     const embeddingConfig = getEmbeddingConfig();
-    const queryEmbedding = embeddingConfig
-      ? await embedTexts([lastUserMessage], embeddingConfig, 'RETRIEVAL_QUERY', 4_000).then((v) => v?.[0] ?? null)
-      : null;
+    let queryEmbedding: number[] | null = null;
+    if (embeddingConfig && lastUserMessage) {
+      const cacheKey = lastUserMessage.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 200);
+      queryEmbedding = queryEmbeddingCache.get(cacheKey) ?? null;
+      if (!queryEmbedding) {
+        queryEmbedding = await embedTexts([lastUserMessage], embeddingConfig, 'RETRIEVAL_QUERY', 4_000).then(
+          (v) => v?.[0] ?? null
+        );
+        if (queryEmbedding) queryEmbeddingCache.set(cacheKey, queryEmbedding);
+      }
+    }
 
     const matchedDetails = selectRelevantContext(messages, queryEmbedding ?? undefined);
     if (!matchedDetails) {

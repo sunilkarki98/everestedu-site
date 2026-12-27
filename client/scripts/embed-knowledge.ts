@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { KNOWLEDGE_CHUNKS } from '../src/lib/chat-knowledge';
-import { cosineSimilarity, embedTexts, getEmbeddingConfig } from '../src/lib/embeddings';
+import { computeContentHash, cosineSimilarity, embedTexts, getEmbeddingConfig } from '../src/lib/embeddings';
 import type { KnowledgeVectors } from '../src/lib/embeddings';
 
 async function main() {
@@ -36,7 +36,8 @@ async function main() {
     console.log(`  embedded ${Math.min(i + 20, docs.length)}/${docs.length}`);
   }
 
-  const out: KnowledgeVectors = { model: `${config.provider}:${config.model}`, vectors };
+  const contentHash = computeContentHash(KNOWLEDGE_CHUNKS.map((c) => ({ id: c.id, content: c.content })));
+  const out: KnowledgeVectors = { model: `${config.provider}:${config.model}`, contentHash, vectors };
   const target = path.join(process.cwd(), 'src', 'lib', 'knowledge-embeddings.ts');
   const file = `/**\n * GENERATED FILE — do not edit by hand.\n * Regenerate with: npm run embed\n * Model: ${out.model} | chunks: ${ids.length}\n */\nimport type { KnowledgeVectors } from '@/lib/embeddings';\n\nconst knowledgeVectors: KnowledgeVectors = ${JSON.stringify(out, null, 1)};\n\nexport default knowledgeVectors;\n`;
   fs.writeFileSync(target, file);

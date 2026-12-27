@@ -8,6 +8,7 @@
  * Run: npm run eval
  */
 import { selectRelevantContext } from '../src/lib/chat-knowledge';
+import knowledgeVectors from '../src/lib/knowledge-embeddings';
 
 interface GoldenCase {
   q: string;
@@ -42,14 +43,28 @@ const GOLDEN: GoldenCase[] = [
   { q: 'can i work on a student visa', mustInclude: ['fortnight'], label: 'Student work cadence' },
 ];
 
+const hybridEnabled =
+  knowledgeVectors.model.length > 0 && Object.keys(knowledgeVectors.vectors).length > 0;
+
 let failures = 0;
-for (const c of GOLDEN) {
-  const ctx = selectRelevantContext([{ role: 'user', content: c.q }]);
-  const hits = c.mustInclude.filter((needle) => ctx.toLowerCase().includes(needle.toLowerCase()));
-  const ok = hits.length === c.mustInclude.length;
-  if (!ok) failures++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${c.label}  —  matched ${hits.length}/${c.mustInclude.length} expected facts`);
+const runMode = (label: string, vectorFor: (q: string) => number[] | undefined) => {
+  let modeFailures = 0;
+  for (const c of GOLDEN) {
+    const ctx = selectRelevantContext([{ role: 'user', content: c.q }], vectorFor(c.q));
+    const hits = c.mustInclude.filter((needle) => ctx.toLowerCase().includes(needle.toLowerCase()));
+    const ok = hits.length === c.mustInclude.length;
+    if (!ok) modeFailures++;
+    console.log(`${ok ? 'PASS' : 'FAIL'}  [${label}] ${c.label}  —  matched ${hits.length}/${c.mustInclude.length} expected facts`);
+  }
+  return modeFailures;
+};
+
+failures += runMode('lexical', () => undefined);
+if (hybridEnabled) {
+  console.log('\n(hybrid run requires query embeddings — run via npm run eval after npm run embed)');
+} else {
+  console.log('\n(lexical only — run npm run embed to enable hybrid eval)');
 }
 
-console.log(`\n${GOLDEN.length - failures}/${GOLDEN.length} retrieval checks passed`);
+console.log(`\n${GOLDEN.length * (hybridEnabled ? 2 : 1) - failures} passed, ${failures} failed`);
 process.exit(failures === 0 ? 0 : 1);

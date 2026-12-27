@@ -7,7 +7,7 @@ import { blogPosts } from '@/data/blog';
 import { siteConfig } from '@/config/site';
 import { getWhatsAppNumber } from '@/lib/utils';
 import knowledgeVectors from '@/lib/knowledge-embeddings';
-import { configuredModelMatches, cosineSimilarity, getEmbeddingConfig } from '@/lib/embeddings';
+import { computeContentHash, configuredModelMatches, cosineSimilarity, getEmbeddingConfig } from '@/lib/embeddings';
 import type { SanitizedChatMessage } from '@/lib/resilience';
 
 const whatsappDigits = getWhatsAppNumber();
@@ -255,6 +255,28 @@ const STOP_WORDS = new Set([
 const MAX_DYNAMIC_CONTEXT_CHARS = 5200;
 const THREE_DIGIT_CODE_RE = /^\d{3}$/;
 
+/** Fingerprint of the current knowledge base — vectors are only trusted when this matches. */
+const KNOWLEDGE_CONTENT_HASH = computeContentHash(
+  KNOWLEDGE_CHUNKS.map((c) => ({ id: c.id, content: c.content }))
+);
+
+/** Pure hybrid ranker: 60% lexical (normalised) + 40% semantic similarity. Exported for testing. */
+export function rankChunksHybrid(
+  scored: ReadonlyArray<{ chunk: KnowledgeChunk; score: number }>,
+  vectors: Record<string, number[]>,
+  queryEmbedding: number[],
+  floor = 0.15
+): { chunk: KnowledgeChunk; score: number }[] {
+  const maxLex = Math.max(1, ...scored.map((s) => s.score));
+  return scored
+    .map(({ chunk, score }) => {
+      const sim = cosineSimilarity(queryEmbedding, vectors[chunk.id] ?? []);
+      return { chunk, score: 0.6 * (score / maxLex) + 0.4 * sim };
+    })
+    .filter((item) => item.score >= floor)
+    .sort((a, b) => b.score - a.score);
+}
+
 export function selectRelevantContext(
   messages: SanitizedChatMessage[],
   queryEmbedding?: number[]
@@ -313,20 +335,15 @@ export function selectRelevantContext(
   const vectorReady =
     Array.isArray(queryEmbedding) &&
     queryEmbedding.length > 0 &&
+    knowledgeVectors.model.length > 0 &&
     Object.keys(knowledgeVectors.vectors).length > 0 &&
+    knowledgeVectors.contentHash === KNOWLEDGE_CONTENT_HASH && // KB unchanged since `npm run embed`
     embeddingConfig !== null &&
     configuredModelMatches(knowledgeVectors.model, embeddingConfig);
 
   let ranked: { chunk: KnowledgeChunk; score: number }[];
   if (vectorReady) {
-    const lexicalScores = scored.map((s) => s.score);
-    const maxLex = Math.max(1, ...lexicalScores);
-    ranked = KNOWLEDGE_CHUNKS.map((chunk, index) => {
-      const sim = cosineSimilarity(queryEmbedding!, knowledgeVectors.vectors[chunk.id] ?? []);
-      return { chunk, score: 0.6 * (lexicalScores[index] / maxLex) + 0.4 * sim };
-    })
-      .filter((item) => item.score >= 0.15)
-      .sort((a, b) => b.score - a.score);
+    ranked = rankChunksHybrid(scored, knowledgeVectors.vectors, queryEmbedding!);
   } else {
     ranked = scored
       .filter((item) => item.score > 0)

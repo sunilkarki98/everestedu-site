@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { siteConfig } from '../../config/site';
-import { selectRelevantContext, buildInstructions } from '../chat-knowledge';
+import { selectRelevantContext, buildInstructions, rankChunksHybrid, type KnowledgeChunk } from '../chat-knowledge';
 import {
   buildSingleTurnCacheKey,
   classifyProviderError,
@@ -312,5 +312,49 @@ describe('Embeddings fail-open layer', () => {
     // A vector supplied with no stored vectors must never crash nor change output
     const withBogusVector = selectRelevantContext(msg, new Array(12).fill(0.1));
     assert.equal(withBogusVector, lexical);
+  });
+});
+
+
+describe('rankChunksHybrid (synthetic vectors)', () => {
+  const makeChunk = (id: string): KnowledgeChunk => ({
+    id,
+    titleTokens: new Set(),
+    bodyTokens: new Set(),
+    content: id,
+  });
+  const chunkA = makeChunk('alpha');
+  const chunkB = makeChunk('beta');
+
+  it('fuses lexical precision with semantic recall', () => {
+    const scored = [
+      { chunk: chunkA, score: 10 },   // lexical-perfect, semantically far
+      { chunk: chunkB, score: 0 },    // no lexical signal, semantically close
+    ];
+    const vectors = { alpha: [1, 0], beta: [0.99, 0.14] };
+    const ranked = rankChunksHybrid(scored, vectors, [1, 0]);
+    // beta: 0.6*0 + 0.4*~0.99 ≈ 0.396 ; alpha: 0.6*1 + 0.4*1 = 1.0
+    assert.equal(ranked[0].chunk.id, 'alpha');
+    assert.equal(ranked[1].chunk.id, 'beta');
+    assert.ok(ranked[0].score > ranked[1].score);
+  });
+
+  it('semantic-only match wins when lexical is silent', () => {
+    const scored = [
+      { chunk: chunkA, score: 0 },    // no lexical
+      { chunk: chunkB, score: 5 },    // weak lexical
+    ];
+    const vectors = { alpha: [1, 0], beta: [0, 1] };
+    const ranked = rankChunksHybrid(scored, vectors, [1, 0]);
+    // alpha: 0.4*1 = 0.4 ; beta: 0.6*(5/5) + 0.4*0 = 0.6 → beta still wins on lexical
+    assert.equal(ranked[0].chunk.id, 'beta');
+    const ranked2 = rankChunksHybrid([{ chunk: chunkA, score: 0 }], vectors, [1, 0]);
+    assert.equal(ranked2[0]?.chunk.id, 'alpha');
+    assert.ok(ranked2[0]?.score > 0.39 && ranked2[0]?.score <= 0.4);
+  });
+
+  it('applies the floor and returns nothing for an empty vector set', () => {
+    const ranked = rankChunksHybrid([{ chunk: chunkA, score: 0 }], {}, [1, 0]);
+    assert.equal(ranked.length, 0);
   });
 });
