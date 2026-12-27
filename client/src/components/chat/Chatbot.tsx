@@ -26,6 +26,44 @@ function getConversationSignature(conversation: ChatMessage[]): string {
   return `${conversation.length}:${lastMsg?.id ?? ""}:${lastMsg?.content.length ?? 0}`;
 }
 
+const PROFILE_VISA_RE = /\b(500|485|189|190|191|482|186|407|820|801|309|100)\b/;
+
+/** Extract a lightweight running profile from the user's messages so the advisor doesn't re-ask. */
+function extractVisitorProfile(conversation: ChatMessage[]): string {
+  const userText = conversation
+    .filter((m) => m.role === "user")
+    .map((m) => m.content)
+    .join(" ")
+    .toLowerCase();
+  if (!userText) return "";
+
+  const visa = userText.match(PROFILE_VISA_RE)?.[1] ?? "";
+  const course =
+    ["nursing", "software", "information technology", "engineering", "business", "accounting", "cookery", "hospitality", "plumbing", "electrical", "civil", "building", "teaching", "law", "pharmacy"].find(
+      (k) => userText.includes(k)
+    ) ?? "";
+  const destination =
+    ["canberra", "perth", "sydney", "melbourne", "adelaide", "brisbane", "hobart", "darwin", "australia", "england", "uk", "london", "canada", "usa", "united states", "new zealand", "japan", "korea", "germany", "france", "ireland", "europe", "kathmandu", "butwal", "nepal"].find(
+      (k) => userText.includes(k)
+    ) ?? "";
+  const level =
+    ["master", "bachelor", "diploma", "phd", "doctorate", "graduate certificate", "professional year", "coursework"].find((k) =>
+      userText.includes(k)
+    ) ?? "";
+  const intent =
+    ["permanent residency", "pr", "study", "appeal", "refusal", "tax"].find((k) => userText.includes(k)) ?? "";
+
+  const parts = [
+    course && `course=${course}`,
+    destination && `destination=${destination}`,
+    visa && `subclass=${visa}`,
+    level && `level=${level}`,
+    intent && `intent=${intent}`,
+  ].filter(Boolean) as string[];
+
+  return parts.join(" | ").slice(0, 160);
+}
+
 function buildCompactSummaryPayload(token: string, conversation: ChatMessage[]): string {
   const compactMessages = conversation.slice(-16).map((m) => ({
     role: m.role,
@@ -409,7 +447,7 @@ export function Chatbot() {
       const res = await fetch(`/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: payloadMessages }),
+        body: JSON.stringify({ messages: payloadMessages, visitorProfile: extractVisitorProfile(conversation) }),
         signal: controller.signal,
       });
 

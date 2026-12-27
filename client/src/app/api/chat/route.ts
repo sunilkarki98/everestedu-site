@@ -23,6 +23,17 @@ import { streamChatWithFailover } from '@/lib/chat-stream';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 import { BoundedTTLCache, buildSingleTurnCacheKey, sanitizeChatMessages } from '@/lib/resilience';
 
+// Chat route: accepts an optional structured visitor profile from the widget.
+// Strict whitelist — unknown shapes are dropped rather than trusted.
+function sanitizeVisitorProfile(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().slice(0, 160);
+  if (!/^[a-z]+=[a-z0-9 .-]{1,40}(\s\|\s[a-z]+=[a-z0-9 .-]{1,40})*$/i.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 export const maxDuration = 60;
 
 // 20 chat messages per minute per IP
@@ -51,7 +62,7 @@ export async function POST(req: Request) {
     }
 
     // ── 2. Parse & Validate ──
-    let body: { messages?: unknown };
+    let body: { messages?: unknown; visitorProfile?: unknown };
     try {
       body = await req.json();
     } catch {
@@ -83,7 +94,8 @@ export async function POST(req: Request) {
     }
 
     // ── 4. Build Grounded Instructions (RAG) ──
-    const instructions = buildInstructions(messages);
+    const visitorProfile = sanitizeVisitorProfile(body?.visitorProfile);
+    const instructions = buildInstructions(messages, visitorProfile);
 
     // ── 5. Stream AI Response ──
     return streamChatWithFailover({
