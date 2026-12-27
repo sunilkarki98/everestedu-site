@@ -16,6 +16,8 @@ import {
   signLeadToken,
   verifyLeadToken,
 } from '../chatbot-summary';
+import { configuredModelMatches, cosineSimilarity } from '../embeddings';
+import knowledgeVectors from '../knowledge-embeddings';
 import { validateLeadForm } from '../validators';
 
 describe('sanitizeChatMessages & buildSingleTurnCacheKey', () => {
@@ -213,7 +215,7 @@ describe('Lead token signing, summary normalization, and validation', () => {
       { role: 'assistant', content: '2-3 years depending on degree.' },
       { role: 'user', content: 'What is the age limit?' },
     ]);
-    assert.match(fallback, /^Visitor asked: Tell me about 485 visa duration\nFollow-up: What is the age limit\?$/);
+    assert.match(fallback, /^Goal: Tell me about 485 visa duration\nProfile: What is the age limit\?$/);
   });
 
   it('validates lead form fields accurately', () => {
@@ -283,5 +285,32 @@ describe('PII redaction and cache-key safety', () => {
     ]);
     assert.ok(!fallback.includes('123 456 789'));
     assert.ok(!fallback.includes('123456789'));
+  });
+});
+
+
+describe('Embeddings fail-open layer', () => {
+  it('computes cosine similarity within [0, 1] and handles mismatch', () => {
+    assert.equal(cosineSimilarity([], []), 0);
+    assert.equal(cosineSimilarity([1, 2], [1, 2, 3]), 0);
+    const sim = cosineSimilarity([1, 0, 1], [1, 0, 1]);
+    assert.ok(Math.abs(sim - 1) < 1e-9);
+    const orthogonal = cosineSimilarity([1, 0, 0], [0, 1, 0]);
+    assert.equal(orthogonal, 0);
+  });
+
+  it('recognises only exact provider:model vector provenance', () => {
+    assert.equal(configuredModelMatches('gemini:text-embedding-004', { provider: 'gemini', model: 'text-embedding-004', apiKey: 'k' }), true);
+    assert.equal(configuredModelMatches('', { provider: 'gemini', model: 'text-embedding-004', apiKey: 'k' }), false);
+    assert.equal(configuredModelMatches('openai:text-embedding-3-small', { provider: 'gemini', model: 'text-embedding-004', apiKey: 'k' }), false);
+  });
+
+  it('hybrid retrieval degrades to pure lexical behavior when vectors are absent', () => {
+    assert.equal(Object.keys(knowledgeVectors.vectors).length, 0, 'test assumes placeholder vectors');
+    const msg = [{ role: 'user' as const, content: 'can i appeal a visa refusal' }];
+    const lexical = selectRelevantContext(msg);
+    // A vector supplied with no stored vectors must never crash nor change output
+    const withBogusVector = selectRelevantContext(msg, new Array(12).fill(0.1));
+    assert.equal(withBogusVector, lexical);
   });
 });

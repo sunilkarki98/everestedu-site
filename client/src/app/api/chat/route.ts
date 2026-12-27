@@ -18,7 +18,8 @@
  * All knowledge retrieval lives in lib/chat-knowledge.ts.
  */
 
-import { buildInstructions } from '@/lib/chat-knowledge';
+import { buildInstructions, selectRelevantContext } from '@/lib/chat-knowledge';
+import { embedTexts, getEmbeddingConfig } from '@/lib/embeddings';
 import { streamChatWithFailover } from '@/lib/chat-stream';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
 import { BoundedTTLCache, buildSingleTurnCacheKey, sanitizeChatMessages } from '@/lib/resilience';
@@ -95,7 +96,20 @@ export async function POST(req: Request) {
 
     // ── 4. Build Grounded Instructions (RAG) ──
     const visitorProfile = sanitizeVisitorProfile(body?.visitorProfile);
-    const instructions = buildInstructions(messages, visitorProfile);
+
+    // Optional semantic retrieval (fail-open): embed the visitor's message when a provider is configured.
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+    const embeddingConfig = getEmbeddingConfig();
+    const queryEmbedding = embeddingConfig
+      ? await embedTexts([lastUserMessage], embeddingConfig, 'RETRIEVAL_QUERY', 4_000).then((v) => v?.[0] ?? null)
+      : null;
+
+    const matchedDetails = selectRelevantContext(messages, queryEmbedding ?? undefined);
+    if (!matchedDetails) {
+      // KB miss — surface for the "teach the bot" backlog (never log PII, only the question shape)
+      console.warn('[chat] KB miss — no knowledge chunks matched', JSON.stringify({ q: lastUserMessage.slice(0, 120) }));
+    }
+    const instructions = buildInstructions(messages, visitorProfile, matchedDetails, queryEmbedding ?? undefined);
 
     // ── 5. Stream AI Response ──
     return streamChatWithFailover({
