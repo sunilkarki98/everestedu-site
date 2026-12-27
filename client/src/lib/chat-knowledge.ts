@@ -347,10 +347,9 @@ export function selectRelevantContext(
 export function buildInstructions(
   messages: SanitizedChatMessage[],
   visitorProfile?: string,
-  matchedDetailsOverride?: string,
-  queryEmbedding?: number[]
+  matchedDetailsOverride?: string
 ): string {
-  const matchedDetails = matchedDetailsOverride ?? selectRelevantContext(messages, queryEmbedding);
+  const matchedDetails = matchedDetailsOverride ?? selectRelevantContext(messages);
   const profileBlock = visitorProfile
     ? `\nVISITOR PROFILE (from earlier in this conversation): ${visitorProfile}\nUse it silently — never re-ask for details the visitor already shared.`
     : '';

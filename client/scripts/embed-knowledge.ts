@@ -1,7 +1,7 @@
 /**
  * Generates src/lib/knowledge-embeddings.ts from the live knowledge chunks.
- * Usage: npm run embed   (reads .env.local via Next's env loading? No — pass env inline,
- *        e.g. `source .env.local && npm run embed`, or export the keys)
+ * Usage: set -a; source .env.local; set +a; npm run embed
+ *        (tsx does NOT auto-load .env.local — export the keys first)
  * Requires: GEMINI_API_KEY or OPENAI_API_KEY (see .env.example).
  */
 import fs from 'node:fs';

@@ -19,6 +19,7 @@
  */
 
 import { buildInstructions, selectRelevantContext } from '@/lib/chat-knowledge';
+import { redactSensitiveText } from '@/lib/chatbot-summary';
 import { embedTexts, getEmbeddingConfig } from '@/lib/embeddings';
 import { streamChatWithFailover } from '@/lib/chat-stream';
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit';
@@ -107,9 +108,9 @@ export async function POST(req: Request) {
     const matchedDetails = selectRelevantContext(messages, queryEmbedding ?? undefined);
     if (!matchedDetails) {
       // KB miss — surface for the "teach the bot" backlog (never log PII, only the question shape)
-      console.warn('[chat] KB miss — no knowledge chunks matched', JSON.stringify({ q: lastUserMessage.slice(0, 120) }));
+      console.warn('[chat] KB miss — no knowledge chunks matched', JSON.stringify({ q: redactSensitiveText(lastUserMessage.slice(0, 120)) }));
     }
-    const instructions = buildInstructions(messages, visitorProfile, matchedDetails, queryEmbedding ?? undefined);
+    const instructions = buildInstructions(messages, visitorProfile, matchedDetails);
 
     // ── 5. Stream AI Response ──
     return streamChatWithFailover({

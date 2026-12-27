@@ -42,16 +42,17 @@ function extractVisitorProfile(conversation: ChatMessage[]): string {
     ["nursing", "software", "information technology", "engineering", "business", "accounting", "cookery", "hospitality", "plumbing", "electrical", "civil", "building", "teaching", "law", "pharmacy"].find(
       (k) => userText.includes(k)
     ) ?? "";
-  const destination =
-    ["canberra", "perth", "sydney", "melbourne", "adelaide", "brisbane", "hobart", "darwin", "australia", "england", "uk", "london", "canada", "usa", "united states", "new zealand", "japan", "korea", "germany", "france", "ireland", "europe", "kathmandu", "butwal", "nepal"].find(
-      (k) => userText.includes(k)
-    ) ?? "";
+  const destinationMatch = userText.match(
+    /\bcanberra\b|\bperth\b|\bsydney\b|\bmelbourne\b|\badelaide\b|\bbrisbane\b|\bhobart\b|\bdarwin\b|\baustralia\b|\bengland\b|\buk\b|\blondon\b|\bcanada\b|\busa\b|\bunited states\b|\bnew zealand\b|\bjapan\b|\bkorea\b|\bgermany\b|\bfrance\b|\bireland\b|\beurope\b|\bkathmandu\b|\bbutwal\b|\bnepal\b/
+  );
+  const destination = destinationMatch ? destinationMatch[0] : "";
   const level =
     ["master", "bachelor", "diploma", "phd", "doctorate", "graduate certificate", "professional year", "coursework"].find((k) =>
       userText.includes(k)
     ) ?? "";
-  const intent =
-    ["permanent residency", "pr", "study", "appeal", "refusal", "tax"].find((k) => userText.includes(k)) ?? "";
+  const intentMatch =
+    userText.match(/permanent residency|\bpr\b|\btax(?:ation)?\b|\bstudy\b|\bstudy abroad\b|\bappeal\b|\brefusal\b|\brefused\b/);
+  const intent = intentMatch ? intentMatch[0] : "";
 
   const parts = [
     course && `course=${course}`,
